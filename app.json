@@ -1,6 +1,6 @@
 {
   "id": "io.github.dpanet.flicbuttons",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "runtime": "nodejs",
@@ -11,7 +11,7 @@
     "en": "Flic Buttons"
   },
   "description": {
-    "en": "Start Flows with your Flic buttons"
+    "en": "One press, and your home responds"
   },
   "category": [
     "tools"
@@ -38,6 +38,16 @@
   },
   "support": "https://github.com/DPANET/flic-buttons-homey/issues",
   "api": {
+    "hubHello": {
+      "method": "GET",
+      "path": "/hub/hello",
+      "public": true
+    },
+    "hubPair": {
+      "method": "POST",
+      "path": "/hub/pair",
+      "public": true
+    },
     "hubButtons": {
       "method": "POST",
       "path": "/hub/buttons",
@@ -57,9 +67,17 @@
       "method": "GET",
       "path": "/setup"
     },
-    "resetToken": {
+    "decideHub": {
       "method": "POST",
-      "path": "/token/reset"
+      "path": "/hubs/decide"
+    },
+    "removeHub": {
+      "method": "POST",
+      "path": "/hubs/remove"
+    },
+    "resetPhoneLinks": {
+      "method": "POST",
+      "path": "/phone/reset"
     }
   },
   "drivers": [
@@ -106,6 +124,9 @@
         "large": "/drivers/hub/assets/images/large.png"
       },
       "pair": [
+        {
+          "id": "connect"
+        },
         {
           "id": "list_devices",
           "template": "list_devices",
@@ -186,7 +207,7 @@
         {
           "type": "group",
           "label": {
-            "en": "Local links (home Wi-Fi only, no internet needed)"
+            "en": "Links for home (your Wi-Fi only)"
           },
           "children": [
             {
@@ -197,7 +218,7 @@
               },
               "value": "",
               "hint": {
-                "en": "In the Flic app, add an Internet Request (GET) action and paste this link. It contains a private token."
+                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
               }
             },
             {
@@ -208,7 +229,7 @@
               },
               "value": "",
               "hint": {
-                "en": "In the Flic app, add an Internet Request (GET) action and paste this link. It contains a private token."
+                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
               }
             },
             {
@@ -219,7 +240,7 @@
               },
               "value": "",
               "hint": {
-                "en": "In the Flic app, add an Internet Request (GET) action and paste this link. It contains a private token."
+                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
               }
             }
           ]
@@ -227,7 +248,7 @@
         {
           "type": "group",
           "label": {
-            "en": "Webhook links (work anywhere, need internet)"
+            "en": "Links for anywhere (need internet)"
           },
           "children": [
             {
@@ -238,7 +259,7 @@
               },
               "value": "",
               "hint": {
-                "en": "In the Flic app, add an Internet Request (GET) action and paste this link. It contains a private token."
+                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
               }
             },
             {
@@ -249,7 +270,7 @@
               },
               "value": "",
               "hint": {
-                "en": "In the Flic app, add an Internet Request (GET) action and paste this link. It contains a private token."
+                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
               }
             },
             {
@@ -260,7 +281,7 @@
               },
               "value": "",
               "hint": {
-                "en": "In the Flic app, add an Internet Request (GET) action and paste this link. It contains a private token."
+                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
               }
             }
           ]
@@ -273,7 +294,7 @@
       {
         "id": "click",
         "title": {
-          "en": "Clicked"
+          "en": "Button was clicked"
         },
         "args": [
           {
@@ -286,7 +307,7 @@
       {
         "id": "double_click",
         "title": {
-          "en": "Double clicked"
+          "en": "Button was double-clicked"
         },
         "args": [
           {
@@ -299,7 +320,7 @@
       {
         "id": "hold",
         "title": {
-          "en": "Held down"
+          "en": "Button was held down"
         },
         "args": [
           {

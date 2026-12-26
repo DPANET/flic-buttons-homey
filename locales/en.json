@@ -1,9 +1,8 @@
 {
   "pair": {
-    "no_hub": "No Flic Hub has connected yet. Open this app's settings in Homey and follow the steps to set up your Flic Hub, then try again.",
     "phone_name": "Flic (phone)"
   },
   "phone": {
-    "webhook_missing": "Not set up: see the README"
+    "webhook_missing": "Not available in this version of the app"
   }
 }

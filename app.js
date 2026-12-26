@@ -5,32 +5,36 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const ButtonStore = require('./lib/ButtonStore');
+const Hubs = require('./lib/Hubs');
 const RecentIds = require('./lib/RecentIds');
 const Webhook = require('./lib/Webhook');
 const { ACTIONS, normalizeId } = require('./lib/buttons');
+const { createToken, isSame } = require('./lib/tokens');
 
 const HUB_SCRIPT = path.join(__dirname, 'flic-hub', 'main.js');
 
 class FlicButtonsApp extends Homey.App {
 
   async onInit() {
-    this.buttons = new ButtonStore(this.homey.settings);
+    const { settings } = this.homey;
+    this.buttons = new ButtonStore(settings);
+    this.hubs = new Hubs(settings);
     this.recentEvents = new RecentIds();
-    if (!this.homey.settings.get('token')) this.createToken();
+    // Lets a hub recognise this Homey when its network address changes.
+    if (!settings.get('instanceId')) settings.set('instanceId', crypto.randomUUID());
+    // Used in the links for phone buttons. Hubs each have their own token.
+    if (!settings.get('token')) settings.set('token', createToken());
     this.webhook = new Webhook(this);
     this.webhook.start(); // not awaited, so a slow connection cannot delay the app
     this.log(`Flic Buttons ${this.homey.manifest.version} started`);
   }
 
-  createToken() {
-    this.homey.settings.set('token', crypto.randomBytes(16).toString('hex'));
+  getInstanceId() {
+    return this.homey.settings.get('instanceId');
   }
 
   isValidToken(token) {
-    const expected = this.homey.settings.get('token');
-    if (typeof token !== 'string' || typeof expected !== 'string') return false;
-    const digest = value => crypto.createHash('sha256').update(value).digest();
-    return crypto.timingSafeEqual(digest(token), digest(expected));
+    return isSame(token, this.homey.settings.get('token'));
   }
 
   async getBaseUrl() {
@@ -38,25 +42,28 @@ class FlicButtonsApp extends Homey.App {
     return `http://${address}/api/app/${this.homey.manifest.id}`;
   }
 
-  // The hub sends its full button list when it starts and when buttons change.
-  async syncButtons(list) {
-    this.buttons.replaceAll(list);
+  // ---- Clicks ----
+
+  // A hub sends its full button list when it starts and when buttons change.
+  async syncButtons(hub, list) {
+    this.buttons.replaceAll(hub, list);
+    this.hubs.markSeen(hub);
     for (const device of this.homey.drivers.getDriver('hub').getDevices()) {
       const button = this.buttons.get(device.getData().id);
       if (button) await device.updateBattery(button.battery);
     }
-    return { ok: true, buttons: this.buttons.all().length };
+    return { ok: true };
   }
 
-  async handleHubEvent({ eventId, button, action }) {
+  async handleHubEvent(hub, { eventId, button, action }) {
     const id = normalizeId(button && button.id);
     if (!id || !ACTIONS.includes(action)) return { ok: false, error: 'invalid_event' };
 
-    // The hub retries when it gets no answer, so the same click can arrive twice.
+    // A hub retries when it gets no answer, so the same click can arrive twice.
     if (this.recentEvents.seen(eventId)) return { ok: true, duplicate: true };
 
     try {
-      this.buttons.upsert(button);
+      this.buttons.upsert(hub, button);
       return await this.press('hub', id, action, button.battery);
     } catch (error) {
       // Let the hub's retry through, otherwise this click would be lost.
@@ -81,21 +88,35 @@ class FlicButtonsApp extends Homey.App {
     return { ok: true };
   }
 
+  // ---- Setup, for the pairing screen and the settings page ----
+
   async getSetup() {
-    const url = await this.getBaseUrl();
-    const template = await fs.promises.readFile(HUB_SCRIPT, 'utf8');
     return {
-      script: template
-        .replace('__HOMEY_URL__', () => url)
-        .replace('__TOKEN__', () => this.homey.settings.get('token')),
-      buttons: this.buttons.all(),
-      lastSync: this.buttons.lastSync(),
+      hubs: this.hubs.list(),
+      requests: this.hubs.waiting(),
+      buttons: this.buttons.all().length,
+      address: await this.homey.cloud.getLocalAddress().catch(() => null),
       webhook: this.webhook.isConfigured(),
     };
   }
 
-  async resetToken() {
-    this.createToken();
+  async getHubScript() {
+    return fs.promises.readFile(HUB_SCRIPT, 'utf8');
+  }
+
+  async decideHub(id, approve) {
+    this.hubs.decide(id, approve);
+    return this.getSetup();
+  }
+
+  async removeHub(hub) {
+    this.buttons.replaceAll(hub, []);
+    this.hubs.remove(hub);
+    return this.getSetup();
+  }
+
+  async resetPhoneLinks() {
+    this.homey.settings.set('token', createToken());
     for (const device of this.homey.drivers.getDriver('phone').getDevices()) {
       await device.updateLinks();
     }

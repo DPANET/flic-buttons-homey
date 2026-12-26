@@ -5,48 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
   <style>
-    textarea { width: 100%; height: 180px; box-sizing: border-box; font-family: monospace; font-size: 12px; }
-    li { margin-bottom: 8px; }
+    .card { border: 1px solid #8884; border-radius: 10px; padding: 16px; margin: 12px 0; }
+    .code { font-size: 32px; font-weight: bold; letter-spacing: 4px; margin: 4px 0 12px; }
     #message { min-height: 1.5em; }
   </style>
 </head>
 <body>
   <header class="homey-header">
-    <h1 class="homey-title">Set up your Flic Hub</h1>
-    <p class="homey-subtitle" id="status">Loading…</p>
+    <h1 class="homey-title">Flic Buttons</h1>
   </header>
 
-  <ol>
-    <li>In the Flic app, open your hub's settings, turn on SDK access and set a password.</li>
-    <li>On a computer on the same network, open <b>hubsdk.flic.io</b> and sign in to your hub.</li>
-    <li>Create a module, and replace everything in its <b>main.js</b> with the script below.</li>
-    <li>Turn on <b>restart after crash</b>, then start the module.</li>
-    <li>Come back here and select <b>Check connection</b>. Then add your buttons as devices.</li>
-  </ol>
+  <h2 class="homey-subtitle">Flic Hub</h2>
+  <div id="requests"></div>
+  <div id="hubs"></div>
+  <p id="help"></p>
 
-  <textarea id="script" class="homey-form-input" readonly spellcheck="false" aria-label="Script for the Flic Hub"></textarea>
-  <p>This script contains a private token. Anyone on your network who has it can trigger your buttons.</p>
-  <p id="webhook"></p>
+  <h2 class="homey-subtitle">Buttons on your phone</h2>
+  <p>No Flic Hub? Add <b>Flic button (phone app)</b> in Homey, open its advanced settings, and copy the links into the Flic app. <span id="anywhere" hidden>There are links for home and links that work anywhere.</span></p>
+  <p>If someone else got hold of a link, replace them all. The old links stop working.</p>
+  <button id="reset" class="homey-button-danger-full">Replace all phone links</button>
+
   <p id="message" role="status"></p>
-
-  <button id="copy" class="homey-button-primary-full">Copy script</button><br>
-  <button id="refresh" class="homey-button-secondary-shadow-full">Check connection</button><br>
-  <button id="reset" class="homey-button-danger-full">Replace token</button>
 
   <script type="text/javascript">
     function onHomeyReady(Homey) {
       const get = id => document.getElementById(id);
       const say = text => { get('message').textContent = text; };
-
-      function show(setup) {
-        get('script').value = setup.script;
-        get('webhook').textContent = setup.webhook
-          ? 'Webhook: set up. Phone buttons have links that also work away from home.'
-          : 'Webhook: not set up. It is only needed for phone buttons away from home.';
-        get('status').textContent = setup.lastSync
-          ? `${setup.buttons.length} button(s) found. Last contact with the hub: ${new Date(setup.lastSync).toLocaleString()}`
-          : 'Your Flic Hub has not connected yet.';
-      }
+      let shown = null;
 
       // The settings page may offer a callback or a promise, so support both.
       function call(method, ...args) {
@@ -56,37 +41,77 @@
         });
       }
       const api = (...args) => call('api', ...args);
-      const confirmed = question => call('confirm', question);
 
       function run(task) {
         say('');
         return task().catch(error => say(`Something went wrong: ${error.message || error}`));
       }
 
-      get('copy').addEventListener('click', async () => {
-        const field = get('script');
-        field.focus();
-        field.select();
-        let copied = false;
-        try {
-          await navigator.clipboard.writeText(field.value);
-          copied = true;
-        } catch (error) {
-          copied = document.execCommand('copy');
-        }
-        say(copied ? 'Script copied.' : 'Copying was blocked. The script is selected, so copy it by hand.');
-      });
+      function element(tag, text, className) {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        if (className) node.className = className;
+        return node;
+      }
 
-      get('refresh').addEventListener('click', () => run(async () => show(await api('GET', '/setup', null))));
+      function button(text, className, task) {
+        const node = element('button', text, className);
+        node.addEventListener('click', () => run(task));
+        return node;
+      }
+
+      function card(...children) {
+        const node = element('div', '', 'card');
+        node.append(...children);
+        return node;
+      }
+
+      function decide(id, approve) {
+        return async () => show(await api('POST', '/hubs/decide', { id, approve }));
+      }
+
+      function show(setup) {
+        const state = JSON.stringify(setup);
+        if (state === shown) return; // only redraw on a change, so a tap is never lost
+        shown = state;
+
+        get('anywhere').hidden = !setup.webhook;
+        get('help').textContent = setup.hubs.length
+          ? `${setup.buttons} button(s) known. To connect another hub, run the same script on it and approve its code here.`
+          : 'Not connected yet. Add a device in Homey and choose Flic button (Flic Hub). It shows you what to do.';
+
+        get('requests').replaceChildren(...setup.requests.map(({ id, hub, code }) => card(
+          element('p', `Flic Hub ${hub} wants to connect. Approve it only if the hub shows this code:`),
+          element('p', code, 'code'),
+          button('Approve', 'homey-button-primary-full', decide(id, true)),
+          button('Decline', 'homey-button-transparent', decide(id, false)),
+        )));
+
+        get('hubs').replaceChildren(...setup.hubs.map(({ hub, lastSeen }) => card(
+          element('p', `Flic Hub ${hub}`),
+          element('p', lastSeen ? `Last update: ${new Date(lastSeen).toLocaleString()}` : 'Approved, waiting for the hub'),
+          button('Remove', 'homey-button-danger-full', async () => {
+            if (!await call('confirm', 'Remove this hub? Its buttons stop working until you approve it again.')) return;
+            show(await api('POST', '/hubs/remove', { hub }));
+          }),
+        )));
+      }
 
       get('reset').addEventListener('click', () => run(async () => {
-        const question = 'Replace the token? Buttons stop working until you update the script on your hub and any phone links.';
-        if (!await confirmed(question)) return;
-        show(await api('POST', '/token/reset', {}));
-        say('Token replaced. Copy the new script to your hub.');
+        if (!await call('confirm', 'Replace all phone links? You then have to copy the new links into the Flic app.')) return;
+        show(await api('POST', '/phone/reset', {}));
+        say('Links replaced. Copy the new ones from the advanced settings of your phone buttons.');
       }));
 
-      run(async () => show(await api('GET', '/setup', null))).then(() => Homey.ready());
+      async function update() {
+        try {
+          show(await api('GET', '/setup', null));
+        } catch (error) {
+          say(`Something went wrong: ${error.message || error}`);
+        }
+        setTimeout(update, 3000);
+      }
+      update().then(() => Homey.ready());
     }
   </script>
 </body>

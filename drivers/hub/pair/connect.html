@@ -1,0 +1,105 @@
+<style>
+  #connect li { margin-bottom: 10px; }
+  #connect .code { font-size: 32px; font-weight: bold; letter-spacing: 4px; margin: 4px 0 12px; }
+  #connect .request { border: 1px solid #8884; border-radius: 10px; padding: 16px; margin: 16px 0; }
+  #connect details { margin-top: 20px; }
+</style>
+
+<div id="connect">
+  <p id="status">Looking for your Flic Hub…</p>
+  <div id="requests"></div>
+
+  <div id="steps" hidden>
+    <p>You do this once. You need a computer on the same network as your hub.</p>
+    <ol>
+      <li>In the Flic app, open your hub's settings and turn on <b>SDK access</b>.</li>
+      <li>On the computer, open <b>hubsdk.flic.io</b> and choose your hub. The password is on the label of the hub.</li>
+      <li>Create a module, and replace everything in <b>main.js</b> with the hub script. You find the script at <b>github.com/DPANET/flic-buttons-homey</b>.</li>
+      <li>Turn on <b>restart after crash</b> and start the module. It shows a code.</li>
+      <li>Wait for that code to appear here, and approve it.</li>
+    </ol>
+    <button id="copy" class="homey-button-secondary-shadow-full">Copy the hub script</button>
+    <p id="message" role="status"></p>
+    <details>
+      <summary>No code appears</summary>
+      <p>Check that the hub and Homey are on the same network. If the module says that Homey is not found, put this address between the quotes after <b>HOMEY_ADDRESS</b> in the script, and start it again: <b id="address"></b></p>
+    </details>
+  </div>
+</div>
+
+<script type="application/javascript">
+  (function () {
+    const root = document.getElementById('connect');
+    const get = id => root.querySelector(`#${id}`);
+    let finished = false;
+    let shown = null;
+
+    Homey.setTitle('Connect your Flic Hub');
+
+    function requestCard(request) {
+      const card = document.createElement('div');
+      card.className = 'request';
+      const text = document.createElement('p');
+      text.textContent = `Flic Hub ${request.hub} wants to connect. Approve it only if the hub shows this code:`;
+      const code = document.createElement('p');
+      code.className = 'code';
+      code.textContent = request.code;
+      card.append(text, code);
+      for (const [label, approve, style] of [
+        ['Approve', true, 'homey-button-primary-full'],
+        ['Decline', false, 'homey-button-transparent'],
+      ]) {
+        const button = document.createElement('button');
+        button.className = style;
+        button.textContent = label;
+        button.addEventListener('click', () => {
+          button.disabled = true;
+          Homey.emit('decide', { id: request.id, approve }).then(show).catch(fail);
+        });
+        card.append(button);
+      }
+      return card;
+    }
+
+    function fail(error) {
+      get('status').textContent = `Something went wrong: ${error.message || error}`;
+    }
+
+    function show(setup) {
+      if (finished) return;
+      if (setup.buttons > 0 && setup.requests.length === 0) {
+        finished = true;
+        Homey.showView('list_devices');
+        return;
+      }
+      const connected = setup.hubs.length > 0;
+      get('steps').hidden = connected || setup.requests.length > 0;
+      get('address').textContent = setup.address || 'not available';
+      if (setup.requests.length > 0) get('status').textContent = '';
+      else if (connected) get('status').textContent = 'Your Flic Hub is approved. Waiting for its buttons. If this takes long, check that the module is running and that the hub has buttons in the Flic app.';
+      else get('status').textContent = 'Your Flic Hub is not connected yet.';
+
+      // Only redraw on a change, so a tap is never lost.
+      const state = JSON.stringify(setup.requests);
+      if (state === shown) return;
+      shown = state;
+      get('requests').replaceChildren(...setup.requests.map(requestCard));
+    }
+
+    get('copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(await Homey.emit('script'));
+        get('message').textContent = 'Copied.';
+      } catch (error) {
+        get('message').textContent = 'Copying is not possible here. Use the script on GitHub instead.';
+      }
+    });
+
+    function update() {
+      // Stop when the user has left this screen.
+      if (finished || !document.body.contains(root)) return;
+      Homey.emit('setup').then(show).catch(fail).then(() => setTimeout(update, 2000));
+    }
+    update();
+  }());
+</script>

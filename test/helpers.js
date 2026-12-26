@@ -2,6 +2,7 @@
 
 // A small stand-in for Homey (SDK 3) and for the Flic Hub, joined by real HTTP.
 const Module = require('module');
+const crypto = require('crypto');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
@@ -9,6 +10,8 @@ const vm = require('vm');
 const { EventEmitter } = require('events');
 
 const manifest = require('../app.json');
+
+const hubScript = fs.readFileSync(path.join(__dirname, '../flic-hub/main.js'), 'utf8');
 
 class Base {
 
@@ -148,6 +151,7 @@ async function createHomey(stored = {}, { env = {}, webhookFailures = 0 } = {}) 
 
   return {
     homey,
+    address: () => address,
     fired,
     requests,
     webhooks,
@@ -166,33 +170,69 @@ async function createHomey(stored = {}, { env = {}, webhookFailures = 0 } = {}) 
 }
 
 // Runs flic-hub/main.js with the modules that Flic Hub Studio provides.
-function startHub(script, buttonList, { failFirst = 0 } = {}) {
+// `network` lists the addresses that answer a search for Homey.
+function startHub({
+  network, list = [], store = new Map(), serial = 'HUB-1', script = hubScript, offline = 0,
+}) {
   const buttons = new EventEmitter();
-  buttons.getButtons = () => buttonList;
-  buttons.getButton = id => buttonList.find(button => button.bdaddr === id);
+  buttons.getButtons = () => list;
+  buttons.getButton = id => list.find(button => button.bdaddr === id);
   const logs = [];
   const timers = new Set();
-  let failures = failFirst;
+  const state = { offline, stopped: false };
+  let handles = 0;
+  const handle = () => {
+    handles += 1;
+    return { cancel() { handles -= 1; } };
+  };
 
-  const httpModule = {
-    makeRequest({ url, method, headers, content }, callback) {
-      if (failures > 0) {
-        failures -= 1;
-        setImmediate(() => callback('Connection refused'));
-        return;
-      }
-      fetch(url, { method, headers, body: content }).then(async response => {
-        callback(null, { statusCode: response.status, content: await response.text() });
-      }, error => callback(error.message));
+  const modules = {
+    buttons,
+    crypto,
+    hubinfo: { serialNumber: serial },
+    datastore: {
+      get: (key, callback) => setImmediate(callback, null, store.get(key) ?? null),
+      put: (key, value, callback) => { store.set(key, value); setImmediate(callback, null); },
+    },
+    mdns: {
+      serviceBrowse(iface, regtype, callback) {
+        if (regtype === '_homey._tcp') {
+          network().forEach(serviceName => setImmediate(callback, { add: true, serviceName, regtype }));
+        }
+        return handle();
+      },
+      serviceResolve(iface, name, regtype, callback) {
+        setImmediate(callback, { hosttarget: name, port: Number(name.split(':')[1]) });
+        return handle();
+      },
+      getAddrInfo(iface, host, ipv4, ipv6, callback) {
+        setImmediate(callback, { add: true, ip: host.split(':')[0] });
+        return handle();
+      },
+    },
+    http: {
+      makeRequest({
+        url, method, headers, content,
+      }, callback) {
+        if (state.stopped) return;
+        if (state.offline > 0 && url.includes('/hub/event')) {
+          state.offline -= 1;
+          setImmediate(callback, 'Connection refused');
+          return;
+        }
+        fetch(url, { method, headers, body: content }).then(async response => {
+          callback(null, { statusCode: response.status, content: await response.text() });
+        }).catch(error => callback(error.message));
+      },
     },
   };
 
   vm.runInNewContext(script, {
-    require: name => ({ buttons, http: httpModule })[name],
+    require: name => modules[name],
     console: { log: line => logs.push(line) },
     // Delays run 100 times faster; the hourly sync never fires in a test.
     setTimeout: (task, delay) => {
-      const timer = setTimeout(task, delay / 100);
+      const timer = setTimeout(() => { if (!state.stopped) task(); }, delay / 100);
       timers.add(timer);
       return timer;
     },
@@ -201,11 +241,13 @@ function startHub(script, buttonList, { failFirst = 0 } = {}) {
 
   return {
     logs,
-    press: (bdaddr, kind) => buttons.emit('buttonSingleOrDoubleClickOrHold', {
+    store,
+    searching: () => handles > 0,
+    code: () => logs.join('\n').match(/approve this code: (\d{6})/)?.[1],
+    press: (bdaddr, kind = 'isSingleClick') => buttons.emit('buttonSingleOrDoubleClickOrHold', {
       bdaddr, isSingleClick: false, isDoubleClick: false, isHold: false, [kind]: true,
     }),
-    emit: (...args) => buttons.emit(...args),
-    stop: () => timers.forEach(clearTimeout),
+    stop() { state.stopped = true; timers.forEach(clearTimeout); },
   };
 }
 
@@ -216,7 +258,5 @@ async function until(check) {
     await new Promise(done => { setTimeout(done, 5); });
   }
 }
-
-const hubScript = fs.readFileSync(path.join(__dirname, '../flic-hub/main.js'), 'utf8');
 
 module.exports = { createHomey, startHub, until, hubScript };
