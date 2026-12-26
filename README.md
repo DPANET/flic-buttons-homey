@@ -72,7 +72,7 @@ Choose your button under **When**. This works in normal and Advanced Flows.
 | Your hub is not found | Check that it is on the same network as Homey. Then open **My hub is not found** on the setup screen |
 | A new button is missing | Press it once while the setup screen is open |
 | Buttons stop after a power cut | Tick **Restart after crash or reboot** and click play again |
-| You removed the hub or the app | Open the setup screen and wait a few minutes |
+| You removed the hub or the app | Open the setup screen and wait about a minute. If your hub does not appear, replace the script in your existing module |
 
 Still stuck? [Report a problem](https://github.com/DPANET/flic-buttons-homey/issues/new/choose). You need a free GitHub account. Reports are public, so leave out passwords and network addresses.
 

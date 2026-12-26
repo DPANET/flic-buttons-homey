@@ -2,6 +2,8 @@
 
 const { test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
 const Hubs = require('../lib/Hubs');
 const {
   createHomey, startHub, until, hubScript,
@@ -108,6 +110,47 @@ test('the hub connects again after the app was removed and installed again', asy
   await until(() => fresh.homey.app.buttons.all().length === 1);
   hub.press(KITCHEN);
   await until(() => fresh.fired.includes(`${KITCHEN} click`));
+});
+
+test('a reinstalled app at the same address is found without a network search', async () => {
+  let network = [box.address()];
+  const hub = await connected([flic(KITCHEN, 'Kitchen', 90)], { network: () => network });
+  network = [];
+  box.homey.app.hubs.remove('HUB-1');
+  box.homey.settings.set('instanceId', 'a-new-installation');
+  box.homey.app.buttons.replaceAll('HUB-1', []);
+  hub.press(KITCHEN);
+  await until(() => box.homey.app.hubs.waiting().length === 1);
+  box.homey.app.hubs.approveOnlyNewHub();
+  await until(() => box.homey.app.buttons.all().length === 1);
+});
+
+test('a removed hub keeps asking when Homey is away for a moment and the search is silent', async () => {
+  let network = [box.address()];
+  const hub = await connected([flic(KITCHEN, 'Kitchen', 90)], { network: () => network });
+  network = [];
+  await box.homey.app.removeHub('HUB-1');
+  await until(() => box.homey.app.hubs.waiting().length === 1);
+  const { request } = box.homey.app.hubs;
+  let failures = 0;
+  box.homey.app.hubs.request = () => {
+    failures += 1;
+    throw new Error('Starting');
+  };
+  await until(() => failures > 0);
+  box.homey.app.hubs.request = request;
+  box.homey.app.hubs.requests.clear();
+  await until(() => box.homey.app.hubs.waiting().length === 1);
+  box.homey.app.hubs.approveOnlyNewHub();
+  await until(() => box.homey.app.buttons.all().length === 1);
+  assert.ok(hub.logs.length > 0);
+});
+
+test('the setup screens open no browser, because closing it ends the setup', () => {
+  for (const id of ['hub', 'phone']) {
+    const page = fs.readFileSync(path.join(__dirname, `../drivers/${id}/pair/connect.html`), 'utf8');
+    assert.doesNotMatch(page, /popup|openURL|window\.open|href=/);
+  }
 });
 
 test('another Homey is not asked while ours answers', async () => {

@@ -22,7 +22,6 @@
       <li>In the Flic app, open your hub's settings and turn on <b>Enable SDK Access</b>.</li>
       <li>On a computer on the same network, open <b>hubsdk.flic.io</b> and choose your hub. The password is on the label of the hub.
         <div class="links">
-          <button id="open" class="homey-button-secondary-shadow">Open</button>
           <button id="copy-site" class="homey-button-secondary-shadow">Copy link</button>
         </div>
       </li>
@@ -35,12 +34,13 @@
       <li>Tick <b>Restart after crash or reboot</b> and click the play button.</li>
     </ol>
     <p>Your hub is then added by itself while this screen is open.</p>
-    <p id="again"><b>Was your hub connected before?</b> It comes back by itself in a few minutes. If it does not, do steps 2 to 4 again.</p>
+    <p id="again"><b>Was your hub connected before?</b> It comes back by itself in about a minute. If it does not, open your existing module in step 3 instead of creating a new one, and replace its script.</p>
     <button id="back" class="homey-button-secondary-shadow-full">Back</button>
     <p id="message" role="status"></p>
     <details>
       <summary>My hub is not found</summary>
       <p>Check that the hub and Homey are on the same network. If the Console on hubsdk.flic.io says that Homey is not found, put this address between the quotes after <b>HOMEY_ADDRESS</b> in the script, and click play again: <b id="address"></b></p>
+      <p><b>Do you see two requests?</b> The script runs twice on your hub. Delete the extra module on hubsdk.flic.io.</p>
       <p>The link to the script is <b>github.com/DPANET/flic-buttons-homey</b>, in the folder <b>flic-hub</b>.</p>
     </details>
   </div>
@@ -201,10 +201,6 @@
         .then(() => area.remove());
     }
 
-    get('open').addEventListener('click', () => {
-      if (Homey.popup) Homey.popup(SITE);
-      else window.open(SITE, '_blank');
-    });
     get('copy-site').addEventListener('click', () => copy(SITE));
     get('copy-link').addEventListener('click', () => copy(SCRIPT_LINK));
     get('copy-script').disabled = true;

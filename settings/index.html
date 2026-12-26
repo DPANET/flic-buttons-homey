@@ -108,7 +108,7 @@
           element('p', `Flic Hub ${hub}`),
           element('p', lastSeen ? `Last update: ${new Date(lastSeen).toLocaleString()}` : 'Connected, waiting for its buttons'),
           button('Remove', 'homey-button-danger-full', async () => {
-            if (!await call('confirm', 'Remove this hub? Its buttons stop working. To use it again, open Flic button (Flic Hub) in Add a device and wait a few minutes.')) return;
+            if (!await call('confirm', 'Remove this hub? Its buttons stop working. To use it again, open Flic button (Flic Hub) in Add a device and wait about a minute.')) return;
             show(await api('POST', '/hubs/remove', { hub }));
           }),
         )));

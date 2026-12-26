@@ -31,6 +31,7 @@ let homey = null; // { id, url, token } once approved
 let asking = {}; // Homeys that were asked for approval, by id
 let searching = false;
 let lost = false; // the approved Homey does not answer
+let lastUrl = null; // where Homey was last seen, in case the search does not find it
 let searchTimer = null;
 let syncTimer = null;
 let eventCount = 0;
@@ -72,9 +73,11 @@ function search() {
   const tried = {};
   const handles = [];
   function tryAddress(address) {
-    if (tried[address]) return;
-    tried[address] = true;
-    const url = "http://" + address;
+    tryUrl("http://" + address);
+  }
+  function tryUrl(url) {
+    if (tried[url]) return;
+    tried[url] = true;
     request(url, "GET", "/hub/hello", null, function (answer) {
       if (answer && answer.app === "flic-buttons" && answer.id) foundHomey(answer.id, url);
     });
@@ -83,6 +86,7 @@ function search() {
   if (HOMEY_ADDRESS) tryAddress(HOMEY_ADDRESS);
   // A typed address chooses the Homey. After that, its id is enough to find it.
   if (!HOMEY_ADDRESS || homey !== null) {
+    if (lastUrl !== null) tryUrl(lastUrl);
     handles.push(mdns.serviceBrowse(null, "_homey._tcp", function (service) {
       if (!service.add) return;
       handles.push(mdns.serviceResolve(service.interface, service.serviceName, service.regtype, function (details) {
@@ -108,6 +112,7 @@ function search() {
 
 function foundHomey(id, url) {
   if (homey !== null && !lost) return;
+  lastUrl = url;
   if (homey !== null && homey.id === id) {
     lost = false;
     if (homey.url !== url) {
@@ -206,6 +211,8 @@ function send(path, data, callback) {
     if (answer === null || (answer.error === "not_approved" && answer.id !== target.id)) {
       lost = true;
       search(); // Homey may have a new address
+      // Or the app was removed and installed again: ask it right away.
+      if (answer !== null && answer.id) foundHomey(answer.id, target.url);
       callback(false);
       return;
     }
@@ -281,6 +288,10 @@ datastore.get(STORE_KEY, function (error, value) {
   } catch (e) {
     // Nothing saved yet.
   }
-  if (homey !== null) sync();
-  else search();
+  if (homey !== null) {
+    lastUrl = homey.url;
+    sync();
+  } else {
+    search();
+  }
 });

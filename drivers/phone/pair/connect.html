@@ -32,7 +32,6 @@
     <p><b>Keep this button in Homey.</b> If you remove it and add it again, choose the new one in your Flows.</p>
     <p>Flic's own guide: <b>flic.io/applications/homey</b></p>
     <div class="links">
-      <button id="open" class="homey-button-secondary-shadow">Open</button>
       <button id="copy" class="homey-button-secondary-shadow">Copy link</button>
     </div>
   </div>
@@ -96,10 +95,6 @@
     });
     get('more').addEventListener('click', prepare);
     prepare();
-    get('open').addEventListener('click', () => {
-      if (Homey.popup) Homey.popup(LINK);
-      else window.open(LINK, '_blank');
-    });
     get('copy').addEventListener('click', () => copy(LINK));
     get('done').addEventListener('click', () => Homey.done());
   }());
