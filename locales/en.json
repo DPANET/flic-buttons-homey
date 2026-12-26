@@ -1,8 +1,5 @@
 {
   "pair": {
-    "phone_name": "Flic (phone)"
-  },
-  "phone": {
-    "webhook_missing": "Not available in this version of the app"
+    "button_name": "Flic button"
   }
 }

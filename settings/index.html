@@ -20,13 +20,21 @@
   <div id="hubs"></div>
   <p id="help"></p>
 
-  <h2 class="homey-subtitle">Buttons on your phone</h2>
-  <p>No Flic Hub? Add <b>Flic button (phone app)</b> in Homey, open its advanced settings, and copy the links into the Flic app. <span id="anywhere" hidden>There are links for home and links that work anywhere.</span></p>
-  <p>If someone else got hold of a link, replace them all. The old links stop working.</p>
-  <button id="reset" class="homey-button-danger-full">Replace all phone links</button>
+  <h2 class="homey-subtitle">Flic app</h2>
+  <p>To connect a button that you added as <b>Flic button (Flic app)</b>:</p>
+  <ol>
+    <li>In Homey, create a <b>normal</b> Flow, not an Advanced Flow. Choose <b>This Flow is started</b> under When, and your button with <b>Click the button</b> under Then.</li>
+    <li>In the Flic app, open your button and tap <b>Push</b>. Choose <b>Smart Home</b>, then <b>Homey</b>.</li>
+    <li>Sign in and pick that Flow.</li>
+  </ol>
+  <p>For Double Push or Hold, make another Flow with that action.</p>
+  <button id="guide" class="homey-button-secondary-shadow-full">Open Flic's guide</button>
+
+  <h2 class="homey-subtitle">Test</h2>
+  <p id="press" role="status"></p>
 
   <h2 class="homey-subtitle">Something does not work?</h2>
-  <p>Report it at <b>github.com/DPANET/flic-buttons-homey/issues</b>. Reports are public, so leave out links and network addresses.</p>
+  <p>Report it at <b>github.com/DPANET/flic-buttons-homey/issues</b>. Reports are public, so leave out network addresses.</p>
   <button id="report" class="homey-button-secondary-shadow-full">Report a problem</button>
 
   <p id="message" role="status"></p>
@@ -79,9 +87,11 @@
         if (state === shown) return; // only redraw on a change, so a tap is never lost
         shown = state;
 
-        get('anywhere').hidden = !setup.webhook;
+        get('press').textContent = setup.lastPress
+          ? `Last press: ${setup.lastPress.name}, ${setup.lastPress.label}, ${new Date(setup.lastPress.at).toLocaleTimeString()}`
+          : 'Press a button to see it here.';
         get('help').textContent = setup.hubs.length
-          ? `${setup.buttons} button(s) known. To connect another hub, run the same script on it and approve its code here.`
+          ? `${setup.buttons} button(s) known. To connect another hub, add a device in Homey and choose Flic button (Flic Hub).`
           : 'Not connected yet. Add a device in Homey and choose Flic button (Flic Hub). It shows you what to do.';
 
         get('requests').replaceChildren(...setup.requests.map(({ id, hub, code }) => card(
@@ -93,9 +103,9 @@
 
         get('hubs').replaceChildren(...setup.hubs.map(({ hub, lastSeen }) => card(
           element('p', `Flic Hub ${hub}`),
-          element('p', lastSeen ? `Last update: ${new Date(lastSeen).toLocaleString()}` : 'Approved, waiting for the hub'),
+          element('p', lastSeen ? `Last update: ${new Date(lastSeen).toLocaleString()}` : 'Connected, waiting for its buttons'),
           button('Remove', 'homey-button-danger-full', async () => {
-            if (!await call('confirm', 'Remove this hub? Its buttons stop working until you approve it again.')) return;
+            if (!await call('confirm', 'Remove this hub? Its buttons stop working until you add it again.')) return;
             show(await api('POST', '/hubs/remove', { hub }));
           }),
         )));
@@ -105,11 +115,7 @@
         Homey.openURL('https://github.com/DPANET/flic-buttons-homey/issues/new/choose');
       });
 
-      get('reset').addEventListener('click', () => run(async () => {
-        if (!await call('confirm', 'Replace all phone links? You then have to copy the new links into the Flic app.')) return;
-        show(await api('POST', '/phone/reset', {}));
-        say('Links replaced. Copy the new ones from the advanced settings of your phone buttons.');
-      }));
+      get('guide').addEventListener('click', () => Homey.openURL('https://flic.io/applications/homey'));
 
       async function update() {
         try {

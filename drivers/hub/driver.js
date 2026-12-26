@@ -6,18 +6,22 @@ class HubButtonDriver extends Homey.Driver {
 
   async onPair(session) {
     const { app } = this.homey;
-    session.setHandler('setup', async () => this.getPairSetup());
+    session.setHandler('setup', async () => {
+      // Asked again and again while the setup screen is open, and only then.
+      if (app.hubs.approveOnlyNewHub()) this.log('Flic Hub connected');
+      return this.getPairSetup();
+    });
     session.setHandler('script', async () => app.getHubScript());
     session.setHandler('decide', async ({ id, approve }) => {
       await app.decideHub(id, approve === true);
       return this.getPairSetup();
     });
     session.setHandler('list_devices', async () => this.onPairListDevices());
+    this.log(`Pairing: ${app.hubs.list().length} hub(s), ${this.getNewButtons().length} new button(s)`);
   }
 
   async getPairSetup() {
     const newButtons = this.getNewButtons().length;
-    this.log(`Pairing: ${this.homey.app.hubs.list().length} hub(s), ${newButtons} new button(s)`);
     return { ...await this.homey.app.getSetup(), newButtons };
   }
 

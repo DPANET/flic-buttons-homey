@@ -3,15 +3,16 @@
 const Homey = require('homey');
 const crypto = require('crypto');
 
-class PhoneButtonDriver extends Homey.Driver {
+class AppButtonDriver extends Homey.Driver {
 
-  async onPairListDevices() {
-    return [{
-      name: this.homey.__('pair.phone_name'),
+  async onPair(session) {
+    session.setHandler('new_button', async () => ({
+      name: this.homey.__('pair.button_name'),
       data: { id: crypto.randomUUID() },
-    }];
+    }));
+    session.setHandler('last_press', async () => this.homey.app.lastPress);
   }
 
 }
 
-module.exports = PhoneButtonDriver;
+module.exports = AppButtonDriver;

@@ -2,6 +2,7 @@
   #connect li { margin-bottom: 10px; }
   #connect .code { font-size: 32px; font-weight: bold; letter-spacing: 4px; margin: 4px 0 12px; }
   #connect .request { border: 1px solid #8884; border-radius: 10px; padding: 16px; margin: 16px 0; }
+  #connect .links { display: flex; gap: 8px; margin: 8px 0 16px; }
   #connect details { margin-top: 20px; }
 </style>
 
@@ -12,25 +13,36 @@
   <button id="another" class="homey-button-secondary-shadow-full" hidden>Connect another hub</button>
 
   <div id="steps" hidden>
-    <p>You do this once.</p>
     <ol>
       <li>In the Flic app, open your hub's settings and turn on <b>Enable SDK Access</b>.</li>
-      <li>On a computer on the same network, open <b>hubsdk.flic.io</b> and choose your hub. The password is on the label of the hub.</li>
-      <li>Click <b>Create Module</b> and replace everything in <b>main.js</b> with the hub script. You find the script at <b>github.com/DPANET/flic-buttons-homey</b>.</li>
-      <li>Tick <b>Restart after crash or reboot</b> and click the play button. A code appears.</li>
-      <li>Wait for that code to appear here, and approve it.</li>
+      <li>On a computer on the same network, open <b>hubsdk.flic.io</b> and choose your hub. The password is on the label of the hub.
+        <div class="links">
+          <button id="open" class="homey-button-secondary-shadow">Open</button>
+          <button id="copy-site" class="homey-button-secondary-shadow">Copy link</button>
+        </div>
+      </li>
+      <li>Click <b>Create Module</b> and replace everything in <b>main.js</b> with the hub script.
+        <div class="links">
+          <button id="copy-script" class="homey-button-secondary-shadow">Copy script</button>
+          <button id="copy-link" class="homey-button-secondary-shadow">Copy link</button>
+        </div>
+      </li>
+      <li>Tick <b>Restart after crash or reboot</b> and click the play button.</li>
     </ol>
-    <button id="copy" class="homey-button-secondary-shadow-full">Copy the hub script</button>
+    <p>Your hub is then added by itself while this screen is open.</p>
     <p id="message" role="status"></p>
     <details>
-      <summary>No code appears</summary>
-      <p>Check that the hub and Homey are on the same network. If the module says that Homey is not found, put this address between the quotes after <b>HOMEY_ADDRESS</b> in the script, and start it again: <b id="address"></b></p>
+      <summary>My hub is not found</summary>
+      <p>Check that the hub and Homey are on the same network. If the Console on hubsdk.flic.io says that Homey is not found, put this address between the quotes after <b>HOMEY_ADDRESS</b> in the script, and click play again: <b id="address"></b></p>
+      <p>The link to the script is <b>github.com/DPANET/flic-buttons-homey</b>, in the folder <b>flic-hub</b>.</p>
     </details>
   </div>
 </div>
 
 <script type="application/javascript">
   (function () {
+    const SITE = 'https://hubsdk.flic.io';
+    const SCRIPT_LINK = 'https://github.com/DPANET/flic-buttons-homey/blob/main/flic-hub/main.js';
     const root = document.getElementById('connect');
     const get = id => root.querySelector(`#${id}`);
     let finished = false;
@@ -85,8 +97,8 @@
       if (setup.requests.length > 0) get('status').textContent = '';
       else if (another) get('status').textContent = 'Run the same script on your other hub.';
       else if (connected && setup.buttons > 0) get('status').textContent = `Your Flic Hub is connected, and all its buttons (${setup.buttons}) are already in Homey. To add a new one, first add it to your hub in the Flic app. It then appears here.`;
-      else if (connected) get('status').textContent = 'Your Flic Hub is approved. Waiting for its buttons. If this takes long, check that the module is running and that the hub has buttons in the Flic app.';
-      else get('status').textContent = 'Your Flic Hub is not connected yet.';
+      else if (connected) get('status').textContent = 'Your Flic Hub is connected. Waiting for its buttons. If this takes long, check that the module is running and that the hub has buttons in the Flic app.';
+      else get('status').textContent = 'Waiting for your Flic Hub…';
 
       // Only redraw on a change, so a tap is never lost.
       const state = JSON.stringify(setup.requests);
@@ -100,14 +112,33 @@
       show(latest);
     });
 
-    get('copy').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(await Homey.emit('script'));
-        get('message').textContent = 'Copied.';
-      } catch (error) {
-        get('message').textContent = 'Copying is not possible here. Use the script on GitHub instead.';
-      }
+    // Copying has to start right at the tap, or phones refuse it.
+    function copy(text) {
+      const say = result => { get('message').textContent = result; };
+      const area = document.createElement('textarea');
+      area.value = text;
+      root.append(area);
+      area.select();
+      const old = () => { if (!document.execCommand('copy')) throw new Error(); };
+      const done = navigator.clipboard
+        ? navigator.clipboard.writeText(text).catch(old)
+        : new Promise(resolve => { old(); resolve(); });
+      done.then(() => say('Copied.'))
+        .catch(() => say('Copying is not possible here. Open the address on your computer instead.'))
+        .then(() => area.remove());
+    }
+
+    get('open').addEventListener('click', () => {
+      if (Homey.popup) Homey.popup(SITE);
+      else window.open(SITE, '_blank');
     });
+    get('copy-site').addEventListener('click', () => copy(SITE));
+    get('copy-link').addEventListener('click', () => copy(SCRIPT_LINK));
+    get('copy-script').disabled = true;
+    Homey.emit('script').then(script => {
+      get('copy-script').disabled = false;
+      get('copy-script').addEventListener('click', () => copy(script));
+    }).catch(() => {});
 
     function update() {
       // Stop when the user has left this screen.

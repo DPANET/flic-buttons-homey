@@ -1,16 +1,21 @@
 # Flic Buttons for Homey Pro
 
-Start Homey Flows with your Flic buttons, also without internet.
+Start Homey Flows with your Flic buttons.
 
-**[Install](#install)** · **[Connect a Flic Hub](#connect-a-flic-hub)** · **[Use a button without a hub](#use-a-button-without-a-hub)** · **[Report a problem](https://github.com/DPANET/flic-buttons-homey/issues/new/choose)**
+**[Install](#install)** · **[Connect with the Flic app](#connect-with-the-flic-app)** · **[Connect a Flic Hub](#connect-a-flic-hub)** · **[Report a problem](https://github.com/DPANET/flic-buttons-homey/issues/new/choose)**
 
 > This app is not in the Homey App Store yet. For now you install it from a computer.
 
-## What you need
+## Two ways to connect
 
-- A Homey Pro with version 12 or newer. Homey Cloud does not work.
-- A Flic Hub on the same network as Homey, or the Flic app on your phone.
-- A computer on the same network, for the setup.
+| | Flic app | Flic Hub |
+|---|---|---|
+| You need | The Flic app. A Flic Hub is optional | A Flic Hub, and a computer once |
+| Works without internet | No | Yes |
+| Setup | One small Flow for each kind of press | One script on your hub |
+| Battery level in Homey | No | Yes |
+
+Both give you a button that you can use in normal and Advanced Flows. You need a Homey Pro with version 12 or newer. Homey Cloud does not work.
 
 ## Install
 
@@ -36,27 +41,28 @@ npx homey select
 npx homey app install
 ```
 
-## Connect a Flic Hub
+## Connect with the Flic app
 
-You do this once. When you get a new button later, connect it to your hub in the Flic app and add a device in Homey again. It is then in the list.
+1. In **Homey**, add a device and choose **Flic Buttons > Flic button (Flic app)**. Tap **Add button**.
+2. Create a **normal** Flow, not an Advanced Flow:
+   - **When:** This Flow is started
+   - **Then:** your Flic button, **Click the button**
+3. In the **Flic app**, open your button and tap **Push**. Choose **Smart Home**, then **Homey**.
+4. Sign in and pick that Flow.
+5. Press your button. The screen in Homey says that it works.
+
+For Double Push or Hold, make another Flow with that action. Without a Flic Hub, your phone must be near the button.
+
+## Connect a Flic Hub
 
 1. In **Homey**, add a device and choose **Flic Buttons > Flic button (Flic Hub)**. Keep that screen open.
 2. In the **Flic app**, open your hub's settings and turn on **Enable SDK Access**.
-3. On your **computer**, open [hubsdk.flic.io](https://hubsdk.flic.io) and choose your hub. The password is on the hub's label.
+3. On a **computer** on the same network, open [hubsdk.flic.io](https://hubsdk.flic.io) and choose your hub. The password is on the hub's label.
 4. Click **Create Module** and replace everything in `main.js` with the [hub script](flic-hub/main.js). GitHub has a copy button at the top right of the script.
-5. Tick **Restart after crash or reboot** and click the play button. A 6-digit code appears.
-6. **Homey** shows the same code. Approve it and pick your buttons.
+5. Tick **Restart after crash or reboot** and click the play button.
+6. Homey finds the hub by itself. Pick your buttons.
 
-## Use a button without a hub
-
-This works at home, while your phone is near the button.
-
-1. In **Homey**, add a device and choose **Flic Buttons > Flic button (phone app)**.
-2. Open its **advanced settings** and copy a link under **Links for home**.
-3. In the **Flic app**, open your button and choose Push, Double Push or Hold.
-4. Add an **Internet Request**, choose **GET** and paste the link.
-
-Keep these links private. Anyone on your network who has one can press that button.
+Got a new button later? Connect it to your hub in the Flic app and add a device in Homey again.
 
 ## Use it in a Flow
 
@@ -74,27 +80,29 @@ For a Flic Hub, look at the **Console** on [hubsdk.flic.io](https://hubsdk.flic.
 
 | Message | What to do |
 |---|---|
-| Homey not found yet | Check that the hub and Homey are on the same network. If that does not help, open **No code appears** on the Homey setup screen and follow the step there |
-| Approve this code | Approve the code in Homey, on the setup screen or in the app's settings |
+| Homey not found yet | Check that the hub and Homey are on the same network. If that does not help, open **My hub is not found** on the Homey setup screen and follow the step there |
+| Homey found | Open the setup screen in Homey: add a device and choose **Flic button (Flic Hub)** |
 | button_not_paired | Add the button as a device in Homey |
 | Homey does not answer | Check that Homey is on. The hub keeps trying |
-| This hub was removed in Homey | Approve the new code to connect it again |
+| This hub was removed in Homey | Add it again on the setup screen, if you want it back |
 
 **Buttons stop after a power cut?** Tick **Restart after crash or reboot** and click play again.
 
-**Phone links stopped working?** Homey may have a new network address. Restart the app in Homey and copy the new links.
+**Your Flow is not in the Flic app?** Check that it is a normal Flow that starts with **This Flow is started**.
+
+**Nothing arrives from the Flic app?** The settings of Flic Buttons in Homey show the last press. Check your internet, and Bluetooth on your phone if you have no Flic Hub.
 
 ## Report a problem
 
 **[Open a report](https://github.com/DPANET/flic-buttons-homey/issues/new/choose)** and fill in the short form. You need a free GitHub account.
 
-Reports are public, so leave out phone links, passwords and network addresses.
+Reports are public, so leave out passwords and network addresses.
 
 ## Good to know
 
-- **Privacy:** presses from a Flic Hub stay on your own network, and nothing is sent to the developer.
-- **Security:** only hubs you approve can send presses. You can remove a hub, or replace all phone links, in the app's settings. Traffic on your own network is not encrypted.
-- **Flic Duo and Twist:** both Duo buttons start the same Flows. Turning a Twist does nothing in Homey.
+- **Privacy:** presses from a Flic Hub connected to Homey stay on your own network. With the Flic app, they go through Flic and Homey's cloud. Nothing is sent to the developer of this app.
+- **Security:** a new hub can only be added while the setup screen in Homey is open. You can remove a hub in the app's settings. Traffic on your own network is not encrypted.
+- **Flic Duo and Twist:** with a Flic Hub connected to Homey, both Duo buttons start the same Flows and turning a Twist does nothing. Use the Flic app for those.
 
 ---
 

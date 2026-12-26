@@ -7,9 +7,7 @@ const path = require('path');
 const ButtonStore = require('./lib/ButtonStore');
 const Hubs = require('./lib/Hubs');
 const RecentIds = require('./lib/RecentIds');
-const Webhook = require('./lib/Webhook');
-const { ACTIONS, normalizeId } = require('./lib/buttons');
-const { createToken, isSame } = require('./lib/tokens');
+const { ACTIONS, LABELS, normalizeId } = require('./lib/buttons');
 
 const HUB_SCRIPT = path.join(__dirname, 'flic-hub', 'main.js');
 
@@ -22,24 +20,17 @@ class FlicButtonsApp extends Homey.App {
     this.recentEvents = new RecentIds();
     // Lets a hub recognise this Homey when its network address changes.
     if (!settings.get('instanceId')) settings.set('instanceId', crypto.randomUUID());
-    // Used in the links for phone buttons. Hubs each have their own token.
-    if (!settings.get('token')) settings.set('token', createToken());
-    this.webhook = new Webhook(this);
-    this.webhook.start(); // not awaited, so a slow connection cannot delay the app
+    settings.unset('token'); // was used by the phone links, up to version 1.2
+    this.lastPress = null; // shown in the setup screens, so users can test a button
+    for (const action of ACTIONS) {
+      this.homey.flow.getActionCard(`press_${action}`)
+        .registerRunListener(({ device }) => device.press(action));
+    }
     this.log(`Flic Buttons ${this.homey.manifest.version} started`);
   }
 
   getInstanceId() {
     return this.homey.settings.get('instanceId');
-  }
-
-  isValidToken(token) {
-    return isSame(token, this.homey.settings.get('token'));
-  }
-
-  async getBaseUrl() {
-    const address = await this.homey.cloud.getLocalAddress();
-    return `http://${address}/api/app/${this.homey.manifest.id}`;
   }
 
   // ---- Clicks ----
@@ -64,7 +55,7 @@ class FlicButtonsApp extends Homey.App {
 
     try {
       this.buttons.upsert(hub, button);
-      return await this.press('hub', id, action, button.battery);
+      return await this.press(id, action, button.battery);
     } catch (error) {
       // Let the hub's retry through, otherwise this click would be lost.
       this.recentEvents.forget(eventId);
@@ -72,20 +63,21 @@ class FlicButtonsApp extends Homey.App {
     }
   }
 
-  async handlePhoneEvent({ id, action }) {
-    if (!ACTIONS.includes(action)) return { ok: false, error: 'invalid_event' };
-    return this.press('phone', id, action);
-  }
-
-  async press(driverId, id, action, battery) {
+  async press(id, action, battery) {
     // Look devices up on every click, so newly paired buttons work right away.
-    const device = this.homey.drivers.getDriver(driverId).getDevices()
+    const device = this.homey.drivers.getDriver('hub').getDevices()
       .find(candidate => candidate.getData().id === id);
     if (!device) return { ok: false, error: 'button_not_paired' };
 
     await device.updateBattery(battery);
     await device.press(action);
     return { ok: true };
+  }
+
+  notePress(device, action) {
+    this.lastPress = {
+      id: device.getData().id, name: device.getName(), label: LABELS[action], at: new Date().toISOString(),
+    };
   }
 
   // ---- Setup, for the pairing screen and the settings page ----
@@ -96,7 +88,7 @@ class FlicButtonsApp extends Homey.App {
       requests: this.hubs.waiting(),
       buttons: this.buttons.all().length,
       address: await this.homey.cloud.getLocalAddress().catch(() => null),
-      webhook: this.webhook.isConfigured(),
+      lastPress: this.lastPress,
     };
   }
 
@@ -112,14 +104,6 @@ class FlicButtonsApp extends Homey.App {
   async removeHub(hub) {
     this.buttons.replaceAll(hub, []);
     this.hubs.remove(hub);
-    return this.getSetup();
-  }
-
-  async resetPhoneLinks() {
-    this.homey.settings.set('token', createToken());
-    for (const device of this.homey.drivers.getDriver('phone').getDevices()) {
-      await device.updateLinks();
-    }
     return this.getSetup();
   }
 

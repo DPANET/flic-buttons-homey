@@ -1,7 +1,7 @@
 // Flic Buttons for Homey: runs on the Flic Hub, in Flic Hub Studio.
 //
 // This script is the same for everyone and contains nothing private. It finds
-// your Homey by itself and shows a code, which you approve once in Homey.
+// your Homey by itself and connects while the setup screen in Homey is open.
 //
 // Only if your Homey is not found: put its network address between the quotes,
 // for example "192.0.2.10".
@@ -20,7 +20,7 @@ const SEARCH_TIME = 10 * 1000;
 const SEARCH_AGAIN = 30 * 1000;
 const POLL_INTERVAL = 3 * 1000;
 const RETRY_DELAYS = [500, 1500, 3000]; // after that the click is too old to be useful
-const SYNC_INTERVAL = 60 * 60 * 1000;
+const SYNC_INTERVAL = 5 * 60 * 1000; // also notices a new address before you press a button
 const SYNC_RETRY = 30 * 1000;
 
 const session = randomHex(8);
@@ -34,6 +34,7 @@ let lost = false; // the approved Homey does not answer
 let searchTimer = null;
 let syncTimer = null;
 let eventCount = 0;
+let lastList = null;
 
 function randomHex(size) {
   return Array.from(crypto.randomBytes(size))
@@ -79,9 +80,9 @@ function search() {
     });
   }
 
-  if (HOMEY_ADDRESS) {
-    tryAddress(HOMEY_ADDRESS);
-  } else {
+  if (HOMEY_ADDRESS) tryAddress(HOMEY_ADDRESS);
+  // A typed address chooses the Homey. After that, its id is enough to find it.
+  if (!HOMEY_ADDRESS || homey !== null) {
     handles.push(mdns.serviceBrowse(null, "_homey._tcp", function (service) {
       if (!service.add) return;
       handles.push(mdns.serviceResolve(service.interface, service.serviceName, service.regtype, function (details) {
@@ -126,7 +127,8 @@ function foundHomey(id, url) {
 // ---- Getting approved ----
 
 function askApproval(id) {
-  console.log("Homey found. In Homey, approve this code: " + code);
+  console.log("Homey found. In Homey, add a device: Flic Buttons > Flic button (Flic Hub)");
+  console.log("Only if Homey asks for it, your code is " + code);
   function poll() {
     if (homey !== null || !asking[id]) return;
     const url = asking[id];
@@ -197,8 +199,9 @@ function send(path, data, callback) {
     }
     lost = false;
     if (answer.error === "not_approved") {
-      console.log("This hub was removed in Homey. It has to be approved again.");
+      console.log("This hub was removed in Homey. Add it again to use it.");
       homey = null;
+      lastList = null;
       save();
       foundHomey(target.id, target.url);
     } else if (answer.ok === false) {
@@ -232,7 +235,10 @@ function sync() {
   scheduleSync(SYNC_INTERVAL);
   send("/hub/buttons", { buttons: list }, function (delivered) {
     if (!delivered) scheduleSync(SYNC_RETRY);
-    else if (homey !== null) console.log("Sent " + list.length + " button(s) to Homey");
+    else if (homey !== null && JSON.stringify(list) !== lastList) {
+      lastList = JSON.stringify(list);
+      console.log("Sent " + list.length + " button(s) to Homey");
+    }
   });
 }
 
@@ -242,7 +248,7 @@ buttons.on("buttonSingleOrDoubleClickOrHold", function (obj) {
       : obj.isHold ? "hold" : null;
   if (!action) return;
   if (homey === null) {
-    console.log("Not connected to Homey yet. Code: " + code);
+    console.log("Not connected to Homey yet");
     return;
   }
   const button = buttons.getButton(obj.bdaddr) || { bdaddr: obj.bdaddr };

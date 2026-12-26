@@ -18,29 +18,29 @@ For the publisher. The rules are in Homey's [App Store guidelines](https://apps.
 - [ ] **Replace the app image.** `assets/images` holds a drawn button on a plain background, which Homey does not approve. It asks for a lively lifestyle or brand picture, in 250x175 and 500x350 pixels, that you have the right to use. It must not show a Homey.
 - [ ] **Check the name.** Homey prefers the exact brand name, but the existing app is already called "Flic".
 - [ ] **Push the hub script to `main` first.** The pairing screen sends people to this repository for it. Keep it working with older app versions once people use it.
-- [ ] **Prepare the webhook.** The `env.json` on the publisher's computer goes into the store build and is shared by everyone who installs the app. Use a webhook whose secret was never shown to anyone. Changing it later breaks every "for anywhere" link in use. Without `env.json`, those links are marked as not available.
 - [ ] **Test on real hardware** (below), then update the note about the App Store in `README.md`.
 
 ## Hardware test
 
 - [ ] Follow the steps on the pairing screen exactly as written, and correct any label that differs
 - [ ] **The hub finds Homey by itself.** This relies on Homey's network announcement and has only been simulated
-- [ ] The code on the hub and in Homey match, and approving it lists the buttons
+- [ ] The hub is added by itself while the setup screen is open, and its buttons are listed
+- [ ] Flic app: the guide stays open after **Add button**, and **Smart Home > Homey** matches the Flic app
+- [ ] Flic app: Push, Double Push and Hold each start the right Flow, and the screen shows the press
+- [ ] The Open and Copy buttons work on the setup screens, on iOS and Android
 - [ ] After Homey gets another address, the hub reconnects within a minute
 - [ ] Add at least two hub buttons, one of them after the app has been running for a while
 - [ ] Click, double click and hold each start the right Flow, once
 - [ ] The battery level appears
 - [ ] Clicks work with the internet disconnected
 - [ ] Clicks work again after restarting Homey, and after restarting the hub
-- [ ] A phone button works with a link for home, and with a link for anywhere on mobile data
-- [ ] Removing the hub stops its buttons, and approving it again restores them
-- [ ] Replacing the phone links stops the old ones
+- [ ] Removing the hub stops its buttons, and adding it again restores them
 
 ## Explanation for the reviewer
 
 Adjust this to what happened, and add the link to your conversation with the other developer:
 
-> There is an existing app named Flic (io.flic). Its current version uses SDK 2, and its store page says it only works on Homeys from 2019 or earlier. This app is a new implementation on SDK 3 for current Homey Pro models. Its main route is local, from a Flic Hub to Homey, instead of through a cloud webhook. I contacted the developer on [date]: [link and outcome].
+> There is an existing app named Flic (io.flic). Its current version uses SDK 2, and its store page says it only works on Homeys from 2019 or earlier. This app is a new implementation on SDK 3 for current Homey Pro models. It connects a Flic Hub to Homey over the local network instead of through a cloud webhook, and offers virtual buttons for Flic's own Homey integration. I contacted the developer on [date]: [link and outcome].
 
 ## Submit
 

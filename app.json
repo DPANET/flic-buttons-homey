@@ -1,6 +1,6 @@
 {
   "id": "io.github.dpanet.flicbuttons",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "runtime": "nodejs",
@@ -58,11 +58,6 @@
       "path": "/hub/event",
       "public": true
     },
-    "phoneEvent": {
-      "method": "GET",
-      "path": "/phone/event",
-      "public": true
-    },
     "getSetup": {
       "method": "GET",
       "path": "/setup"
@@ -74,13 +69,56 @@
     "removeHub": {
       "method": "POST",
       "path": "/hubs/remove"
-    },
-    "resetPhoneLinks": {
-      "method": "POST",
-      "path": "/phone/reset"
     }
   },
   "drivers": [
+    {
+      "id": "phone",
+      "name": {
+        "en": "Flic button (Flic app)"
+      },
+      "class": "button",
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "cloud"
+      ],
+      "capabilities": [
+        "button.click",
+        "button.double_click",
+        "button.hold"
+      ],
+      "capabilitiesOptions": {
+        "button.click": {
+          "title": {
+            "en": "Click"
+          },
+          "uiQuickAction": true
+        },
+        "button.double_click": {
+          "title": {
+            "en": "Double click"
+          },
+          "uiQuickAction": false
+        },
+        "button.hold": {
+          "title": {
+            "en": "Hold"
+          },
+          "uiQuickAction": false
+        }
+      },
+      "images": {
+        "small": "/drivers/phone/assets/images/small.png",
+        "large": "/drivers/phone/assets/images/large.png"
+      },
+      "pair": [
+        {
+          "id": "connect"
+        }
+      ]
+    },
     {
       "id": "hub",
       "name": {
@@ -144,149 +182,6 @@
           "CR2032"
         ]
       }
-    },
-    {
-      "id": "phone",
-      "name": {
-        "en": "Flic button (phone app)"
-      },
-      "class": "button",
-      "platforms": [
-        "local"
-      ],
-      "connectivity": [
-        "lan",
-        "cloud"
-      ],
-      "capabilities": [
-        "button.click",
-        "button.double_click",
-        "button.hold"
-      ],
-      "capabilitiesOptions": {
-        "button.click": {
-          "title": {
-            "en": "Click"
-          },
-          "uiQuickAction": true
-        },
-        "button.double_click": {
-          "title": {
-            "en": "Double click"
-          },
-          "uiQuickAction": false
-        },
-        "button.hold": {
-          "title": {
-            "en": "Hold"
-          },
-          "uiQuickAction": false
-        }
-      },
-      "images": {
-        "small": "/drivers/phone/assets/images/small.png",
-        "large": "/drivers/phone/assets/images/large.png"
-      },
-      "pair": [
-        {
-          "id": "list_devices",
-          "template": "list_devices",
-          "navigation": {
-            "next": "add_devices"
-          },
-          "options": {
-            "singular": true
-          }
-        },
-        {
-          "id": "add_devices",
-          "template": "add_devices"
-        }
-      ],
-      "settings": [
-        {
-          "type": "group",
-          "label": {
-            "en": "Links for home (your Wi-Fi only)"
-          },
-          "children": [
-            {
-              "id": "url_click",
-              "type": "text",
-              "label": {
-                "en": "Click"
-              },
-              "value": "",
-              "hint": {
-                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
-              }
-            },
-            {
-              "id": "url_double_click",
-              "type": "text",
-              "label": {
-                "en": "Double click"
-              },
-              "value": "",
-              "hint": {
-                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
-              }
-            },
-            {
-              "id": "url_hold",
-              "type": "text",
-              "label": {
-                "en": "Hold"
-              },
-              "value": "",
-              "hint": {
-                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
-              }
-            }
-          ]
-        },
-        {
-          "type": "group",
-          "label": {
-            "en": "Links for anywhere (need internet)"
-          },
-          "children": [
-            {
-              "id": "webhook_click",
-              "type": "text",
-              "label": {
-                "en": "Click"
-              },
-              "value": "",
-              "hint": {
-                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
-              }
-            },
-            {
-              "id": "webhook_double_click",
-              "type": "text",
-              "label": {
-                "en": "Double click"
-              },
-              "value": "",
-              "hint": {
-                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
-              }
-            },
-            {
-              "id": "webhook_hold",
-              "type": "text",
-              "label": {
-                "en": "Hold"
-              },
-              "value": "",
-              "hint": {
-                "en": "In the Flic app, add an Internet Request with method GET and paste this link. Use one link per action, and keep it private."
-              }
-            }
-          ]
-        }
-      ]
     }
   ],
   "flow": {
@@ -327,6 +222,56 @@
             "type": "device",
             "name": "device",
             "filter": "driver_id=hub|phone"
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "press_click",
+        "title": {
+          "en": "Click the button"
+        },
+        "hint": {
+          "en": "Use this in a Flow that the Flic app starts. Flows with this button under When then run."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=phone"
+          }
+        ]
+      },
+      {
+        "id": "press_double_click",
+        "title": {
+          "en": "Double-click the button"
+        },
+        "hint": {
+          "en": "Use this in a Flow that the Flic app starts. Flows with this button under When then run."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=phone"
+          }
+        ]
+      },
+      {
+        "id": "press_hold",
+        "title": {
+          "en": "Hold the button down"
+        },
+        "hint": {
+          "en": "Use this in a Flow that the Flic app starts. Flows with this button under When then run."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=phone"
           }
         ]
       }

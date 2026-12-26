@@ -1,3 +1,3 @@
 Keep a button by the bed, the front door or the sofa, and let one press do the rest. Say goodnight to the whole house, or call everyone to dinner, without reaching for your phone.
 
-Buttons connected to a Flic Hub talk to your Homey Pro directly over your home network, so they respond even when the internet is down. Add your first button, and Homey guides you through connecting your hub.
+Use the Flic app you already have, or connect your Flic Hub directly to Homey Pro so your buttons respond even when the internet is down. Add your first button, and Homey guides you through the rest.

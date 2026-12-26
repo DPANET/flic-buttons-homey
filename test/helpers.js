@@ -70,31 +70,21 @@ require.cache.homey = {
 const App = require('../app');
 const api = require('../api');
 
-async function createHomey(stored = {}, { env = {}, webhookFailures = 0 } = {}) {
-  require.cache.homey.exports.env = env;
-  const webhooks = [];
+async function createHomey(stored = {}) {
   const settings = new Map(Object.entries(stored));
   const drivers = {};
   const fired = [];
+  const actions = {};
   let address;
 
   const homey = {
     manifest,
-    settings: { get: key => settings.get(key) ?? null, set: (key, value) => { settings.set(key, value); } },
-    setTimeout: task => setTimeout(task, 1),
-    cloud: {
-      getLocalAddress: async () => address,
-      getHomeyId: async () => 'homey-1',
-      async createWebhook(id, secret, data) {
-        if (webhookFailures > 0) {
-          webhookFailures -= 1;
-          throw new Error('offline');
-        }
-        const webhook = Object.assign(new EventEmitter(), { id, secret, data });
-        webhooks.push(webhook);
-        return webhook;
-      },
+    settings: {
+      get: key => settings.get(key) ?? null,
+      set: (key, value) => { settings.set(key, value); },
+      unset: key => { settings.delete(key); },
     },
+    cloud: { getLocalAddress: async () => address },
     __: key => key,
     drivers: {
       getDriver(id) {
@@ -103,6 +93,10 @@ async function createHomey(stored = {}, { env = {}, webhookFailures = 0 } = {}) 
       },
     },
     flow: {
+      getActionCard(id) {
+        if (!manifest.flow.actions.some(card => card.id === id)) throw new Error('Invalid Flow Card ID');
+        return { registerRunListener(listener) { actions[id] = listener; } };
+      },
       getDeviceTriggerCard(id) {
         if (!manifest.flow.triggers.some(card => card.id === id)) throw new Error('Invalid Flow Card ID');
         return { trigger: async device => { fired.push(`${device.id} ${id}`); } };
@@ -152,9 +146,11 @@ async function createHomey(stored = {}, { env = {}, webhookFailures = 0 } = {}) 
   return {
     homey,
     address: () => address,
+    baseUrl: () => `http://${address}/api/app/${manifest.id}`,
     fired,
+    // What Homey does when a Flow with this card under Then is started.
+    runAction: (id, device) => actions[id]({ device }, {}),
     requests,
-    webhooks,
     drivers,
     startDrivers,
     stored: () => Object.fromEntries(settings),
@@ -243,7 +239,7 @@ function startHub({
     logs,
     store,
     searching: () => handles > 0,
-    code: () => logs.join('\n').match(/approve this code: (\d{6})/)?.[1],
+    code: () => logs.join('\n').match(/your code is (\d{6})/)?.[1],
     press: (bdaddr, kind = 'isSingleClick') => buttons.emit('buttonSingleOrDoubleClickOrHold', {
       bdaddr, isSingleClick: false, isDoubleClick: false, isHold: false, [kind]: true,
     }),

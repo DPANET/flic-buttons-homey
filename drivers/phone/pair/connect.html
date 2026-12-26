@@ -1,0 +1,96 @@
+<style>
+  #connect li { margin-bottom: 12px; }
+  #connect .card { background: #8882; border-left: 4px solid #1f6feb; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+  #connect .card small { display: block; }
+  #connect .links { display: flex; gap: 8px; margin: 8px 0 16px; }
+  #connect .test { background: #1f6feb22; border-radius: 10px; padding: 12px; margin: 16px 0; text-align: center; }
+  #connect .test.ok { background: #1a8f4c33; }
+</style>
+
+<div id="connect">
+  <div id="add">
+    <p>This adds a button to Homey. You then connect it by signing in to Homey in the Flic app.</p>
+    <p>You need internet, and the Flic app or a Flic Hub near the button.</p>
+    <button id="add-button" class="homey-button-primary-full">Add button</button>
+  </div>
+
+  <div id="guide" hidden>
+    <ol>
+      <li>In Homey, create a <b>normal</b> Flow, not an Advanced Flow:
+        <div class="card"><small>When</small>This Flow is started</div>
+        <div class="card"><small>Then</small><b id="name"></b>: Click the button</div>
+      </li>
+      <li>In the Flic app, open your button and tap <b>Push</b>. Choose <b>Smart Home</b>, then <b>Homey</b>.</li>
+      <li>Sign in and pick that Flow.</li>
+    </ol>
+    <p>Need help? See <b>flic.io/applications/homey</b></p>
+    <div class="links">
+      <button id="open" class="homey-button-secondary-shadow">Open</button>
+      <button id="copy" class="homey-button-secondary-shadow">Copy link</button>
+    </div>
+    <div id="test" class="test" role="status">Now press your button. Waiting…</div>
+    <p>You can close this screen. The steps are also in the settings of the Flic Buttons app.</p>
+    <button id="done" class="homey-button-primary-full">Done</button>
+  </div>
+  <p id="message" role="status"></p>
+</div>
+
+<script type="application/javascript">
+  (function () {
+    const LINK = 'https://flic.io/applications/homey';
+    const root = document.getElementById('connect');
+    const get = id => root.querySelector(`#${id}`);
+    const say = text => { get('message').textContent = text; };
+    let button = null;
+
+    Homey.setTitle('Add a Flic button');
+
+    // Copying has to start right at the tap, or phones refuse it.
+    function copy(text) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      root.append(area);
+      area.select();
+      const old = () => { if (!document.execCommand('copy')) throw new Error(); };
+      const done = navigator.clipboard
+        ? navigator.clipboard.writeText(text).catch(old)
+        : new Promise(resolve => { old(); resolve(); });
+      done.then(() => say('Copied.'))
+        .catch(() => say('Copying is not possible here. Type the address instead.'))
+        .then(() => area.remove());
+    }
+
+    function watch() {
+      // Stop when the user has left this screen.
+      if (!document.body.contains(root)) return;
+      Homey.emit('last_press').then(press => {
+        if (!press || press.id !== button.data.id) return;
+        get('test').className = 'test ok';
+        get('test').textContent = `It works: ${press.label} received.`;
+      }).catch(() => {}).then(() => setTimeout(watch, 1500));
+    }
+
+    get('add-button').addEventListener('click', async () => {
+      get('add-button').disabled = true;
+      say('');
+      try {
+        button = await Homey.emit('new_button');
+        await Homey.createDevice(button);
+        get('name').textContent = button.name;
+        get('add').hidden = true;
+        get('guide').hidden = false;
+        Homey.setTitle('Connect it');
+        watch();
+      } catch (error) {
+        get('add-button').disabled = false;
+        say(`Something went wrong: ${error.message || error}`);
+      }
+    });
+    get('open').addEventListener('click', () => {
+      if (Homey.popup) Homey.popup(LINK);
+      else window.open(LINK, '_blank');
+    });
+    get('copy').addEventListener('click', () => copy(LINK));
+    get('done').addEventListener('click', () => Homey.done());
+  }());
+</script>

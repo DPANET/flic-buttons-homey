@@ -38,11 +38,17 @@ async function connected(list, options) {
 }
 
 const post = async (path, body, homey = box) => {
-  const response = await fetch(`${await homey.homey.app.getBaseUrl()}${path}`, {
+  const response = await fetch(`${homey.baseUrl()}${path}`, {
     method: 'POST', body: JSON.stringify(body),
   });
   return response.json();
 };
+
+async function openPairing(driverId) {
+  const handlers = {};
+  await box.drivers[driverId].onPair({ setHandler: (name, handler) => { handlers[name] = handler; } });
+  return handlers;
+}
 
 const pause = () => new Promise(done => { setTimeout(done, 80); });
 
@@ -186,6 +192,57 @@ test('the hub script is the same for everyone and holds nothing private', async 
   assert.ok(script.includes(`/api/app/${box.homey.manifest.id}"`));
 });
 
+// ---- Connecting by itself, while the setup screen is open ----
+
+test('a new hub is added by itself, but only while the setup screen is open', async () => {
+  const hub = connect({ list: [flic(KITCHEN, 'Kitchen', 90)] });
+  await until(() => box.homey.app.hubs.waiting().length === 1);
+  await box.homey.app.getSetup(); // the settings page only looks
+  await pause();
+  assert.deepEqual(box.homey.app.hubs.list(), []);
+  const handlers = await openPairing('hub');
+  await handlers.setup();
+  await until(() => hub.logs.some(line => line.startsWith('Sent ')));
+  assert.equal((await handlers.setup()).newButtons, 1);
+  assert.deepEqual(await handlers.list_devices(), [{ name: 'Kitchen', data: { id: KITCHEN } }]);
+});
+
+test('when two hubs ask at once, the user chooses', async () => {
+  connect();
+  connect({ serial: 'HUB-2' });
+  await until(() => box.homey.app.hubs.waiting().length === 2);
+  const handlers = await openPairing('hub');
+  const setup = await handlers.setup();
+  assert.equal(setup.requests.length, 2);
+  assert.deepEqual(setup.hubs, []);
+});
+
+test('nobody can take over a connected hub by using its name', async () => {
+  const hub = await connected([flic(KITCHEN, 'Kitchen', 90)]);
+  await box.pair('hub', KITCHEN);
+  await post('/hub/pair', { hub: 'HUB-1', key: 'c'.repeat(32), code: '123456' });
+  const handlers = await openPairing('hub');
+  assert.equal((await handlers.setup()).requests.length, 1);
+  hub.press(KITCHEN);
+  await until(() => box.fired.length === 1);
+});
+
+test('a typed address that no longer works does not stop the hub from finding Homey', async () => {
+  const typed = hubScript.replace('HOMEY_ADDRESS = ""', `HOMEY_ADDRESS = "${box.address()}"`);
+  let network = [];
+  const hub = await connected([flic(KITCHEN, 'Kitchen', 90)], { network: () => network, script: typed });
+  await pause();
+  await pause(); // the first search is over
+  const moved = await createHomey(box.stored());
+  others.push(moved);
+  moved.startDrivers();
+  await moved.pair('hub', KITCHEN);
+  await box.close();
+  network = [moved.address()];
+  hub.press(KITCHEN);
+  await until(() => moved.fired.length === 1);
+});
+
 // ---- Security ----
 
 test('requests from hubs that are not approved do nothing', async () => {
@@ -193,9 +250,8 @@ test('requests from hubs that are not approved do nothing', async () => {
   await box.pair('hub', KITCHEN);
   const event = { eventId: 'x', button: { id: KITCHEN }, action: 'click' };
   const { token } = JSON.parse(hub.store.get('homey'));
-  const phoneToken = box.homey.settings.get('token');
   for (const sender of [{}, { hub: 'HUB-1' }, { hub: 'HUB-1', token: 'wrong' }, { hub: 'HUB-1', token: {} },
-    { hub: 'HUB-1', token: phoneToken }, { hub: 'HUB-2', token }, { hub: 'constructor', token }, { hub: {}, token }]) {
+    { hub: 'HUB-2', token }, { hub: 'constructor', token }, { hub: {}, token }]) {
     assert.equal((await post('/hub/event', { ...sender, ...event })).error, 'not_approved');
     assert.equal((await post('/hub/buttons', { ...sender, buttons: [] })).error, 'not_approved');
   }
@@ -239,15 +295,17 @@ test('buttons are offered for pairing by name, with a unique id each', async () 
   ]);
 });
 
-test('the pairing screen has everything it asks for', async () => {
-  const handlers = {};
-  await box.drivers.hub.onPair({ setHandler: (name, handler) => { handlers[name] = handler; } });
-  assert.deepEqual((await handlers.setup()).hubs, []);
+test('a known hub that asks again is connected only after the user agrees', async () => {
+  const handlers = await openPairing('hub');
   assert.equal(await handlers.script(), hubScript);
   await post('/hub/pair', { hub: 'HUB-1', key: 'a'.repeat(32), code: '123456' });
-  const [{ id }] = (await handlers.setup()).requests;
-  assert.equal((await handlers.decide({ id, approve: true })).hubs.length, 1);
-  assert.deepEqual(await handlers.list_devices(), []);
+  assert.equal((await handlers.setup()).hubs.length, 1);
+  const again = { hub: 'HUB-1', key: 'b'.repeat(32), code: '654321' };
+  await post('/hub/pair', again);
+  const [{ id, code }] = (await handlers.setup()).requests;
+  assert.equal(code, '654321');
+  assert.deepEqual((await handlers.decide({ id, approve: true })).requests, []);
+  assert.equal((await post('/hub/pair', again)).status, 'approved');
 });
 
 test('pairing only counts new buttons of approved hubs', async () => {
@@ -340,80 +398,32 @@ test('buttons in the Homey app start the same Flows', async () => {
   assert.deepEqual(box.fired, [`${KITCHEN} hold`]);
 });
 
-// ---- Phone buttons ----
+// ---- Flic app buttons ----
 
-test('phone links start the matching Flow', async () => {
-  const device = await box.pair('phone', 'phone-1');
+test('each action in a Flow presses the button and starts the matching Flows', async () => {
+  const device = await box.pair('phone', 'app-1');
   for (const action of ['click', 'double_click', 'hold']) {
-    assert.deepEqual(await (await fetch(device.settings[`url_${action}`])).json(), { ok: true });
+    await box.runAction(`press_${action}`, device);
+    assert.equal(box.homey.app.lastPress.id, 'app-1');
   }
-  assert.deepEqual(box.fired, ['phone-1 click', 'phone-1 double_click', 'phone-1 hold']);
+  assert.deepEqual(box.fired, ['app-1 click', 'app-1 double_click', 'app-1 hold']);
+  assert.equal((await box.homey.app.getSetup()).lastPress.label, 'hold');
 });
 
-test('replacing the phone links stops the old ones, and leaves hubs connected', async () => {
-  const hub = await connected([flic(KITCHEN, 'Kitchen', 90)]);
-  const phone = await box.pair('phone', 'phone-1');
-  await box.pair('hub', KITCHEN);
-  const oldLink = phone.settings.url_click;
-  await box.homey.app.resetPhoneLinks();
-  assert.equal((await (await fetch(oldLink)).json()).error, 'invalid_token');
-  assert.equal((await (await fetch(phone.settings.url_click)).json()).ok, true);
-  hub.press(KITCHEN);
-  await until(() => box.fired.length === 2);
+test('adding a Flic app button gives each one its own id, and shows its presses', async () => {
+  const handlers = await openPairing('phone');
+  const first = await handlers.new_button();
+  const second = await handlers.new_button();
+  assert.notEqual(first.data.id, second.data.id);
+  assert.equal(await handlers.last_press(), null);
+  await box.runAction('press_click', await box.pair('phone', first.data.id));
+  assert.equal((await handlers.last_press()).id, first.data.id);
 });
 
-const env = { WEBHOOK_ID: 'hook-1', WEBHOOK_SECRET: 'secret-1' };
-
-async function withWebhook(options, run) {
-  const remote = await createHomey({}, options);
-  remote.startDrivers();
-  try {
-    await run(remote, await remote.pair('phone', 'phone-1'));
-  } finally {
-    await remote.close();
-  }
-}
-
-// Homey's service passes on the query of the link that was opened.
-const open = (remote, link) => remote.webhooks[0].emit('message', {
-  query: Object.fromEntries(new URL(link).searchParams), headers: {}, body: {},
-});
-
-test('webhook links start the matching Flow, next to the local links', async () => {
-  await withWebhook({ env }, async (remote, device) => {
-    await until(() => remote.webhooks.length === 1);
-    const link = new URL(device.settings.webhook_hold);
-    assert.equal(link.origin + link.pathname, 'https://webhooks.athom.com/webhook/hook-1');
-    assert.equal(link.searchParams.get('homey'), 'homey-1');
-    for (const action of ['click', 'double_click', 'hold']) {
-      open(remote, device.settings[`webhook_${action}`]);
-      await until(() => remote.fired.at(-1) === `phone-1 ${action}`);
-    }
-    assert.equal((await (await fetch(device.settings.url_click)).json()).ok, true);
-    assert.equal(remote.fired.length, 4);
-    assert.ok(!JSON.stringify(device.settings).includes('secret-1'));
-  });
-});
-
-test('webhook messages with a wrong token or no query do nothing', async () => {
-  await withWebhook({ env }, async (remote, device) => {
-    await until(() => remote.webhooks.length === 1);
-    open(remote, device.settings.webhook_click.replace(/token=[^&]+/, 'token=wrong'));
-    remote.webhooks[0].emit('message', {});
-    await new Promise(done => { setTimeout(done, 20); });
-    assert.deepEqual(remote.fired, []);
-  });
-});
-
-test('without internet at start, local works and the webhook is retried', async () => {
-  await withWebhook({ env, webhookFailures: 2 }, async (remote, device) => {
-    assert.equal((await (await fetch(device.settings.url_click)).json()).ok, true);
-    await until(() => remote.webhooks.length === 1);
-  });
-});
-
-test('without webhook credentials no webhook is made', async () => {
-  const device = await box.pair('phone', 'phone-1');
-  assert.equal(device.settings.webhook_click, 'phone.webhook_missing');
-  assert.equal(box.webhooks.length, 0);
+test('the old phone links and their token are gone', async () => {
+  const old = await createHomey({ token: 'a'.repeat(32) });
+  others.push(old);
+  assert.equal(old.stored().token, undefined);
+  const link = `${old.baseUrl()}/phone/event?id=x&action=click&token=${'a'.repeat(32)}`;
+  assert.equal((await fetch(link)).status, 404);
 });

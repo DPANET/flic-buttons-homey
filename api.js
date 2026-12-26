@@ -28,12 +28,6 @@ module.exports = {
     return forHub(homey, body, hub => homey.app.handleHubEvent(hub, body));
   },
 
-  // Public: called by the Flic phone app, protected by the token in the link.
-  async phoneEvent({ homey, query }) {
-    if (!query || !homey.app.isValidToken(query.token)) return { ok: false, error: 'invalid_token' };
-    return homey.app.handlePhoneEvent(query);
-  },
-
   // Private: only for this app's settings page.
   async getSetup({ homey }) {
     return homey.app.getSetup();
@@ -45,9 +39,5 @@ module.exports = {
 
   async removeHub({ homey, body }) {
     return homey.app.removeHub(body.hub);
-  },
-
-  async resetPhoneLinks({ homey }) {
-    return homey.app.resetPhoneLinks();
   },
 };
