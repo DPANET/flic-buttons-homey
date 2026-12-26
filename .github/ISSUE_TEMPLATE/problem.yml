@@ -34,7 +34,7 @@ body:
     attributes:
       label: Version of the Flic Buttons app
       description: Shown in Homey under More > Apps > Flic Buttons.
-      placeholder: 1.3.2
+      placeholder: 1.3.3
   - type: textarea
     id: message
     attributes:

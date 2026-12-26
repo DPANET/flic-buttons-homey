@@ -15,7 +15,7 @@ For the publisher. The rules are in Homey's [App Store guidelines](https://apps.
 ## Before submitting
 
 - [ ] **Contact the developer of the existing Flic app** through [its issues](https://github.com/XattSPT/io.flic/issues). Homey wants one app per brand, and rejects similar apps that come without an explanation. Keep a link to the conversation.
-- [ ] **Consider a photo for the app image.** `assets/images` holds a drawn bedside scene. Homey prefers lifestyle or brand pictures and advises against generic illustrations, so a photo that you have the right to use is safer. Sizes: 250x175, 500x350 and 1000x700 pixels. It must not show a Homey.
+- [ ] **Consider a photo for the app image.** `assets/images` holds a 3D picture of the button, the hub and a phone. Homey prefers lifestyle or brand pictures and advises against generic illustrations, so a photo that you have the right to use is safer. Sizes: 250x175, 500x350 and 1000x700 pixels. It must not show a Homey.
 - [ ] **Check the name.** Homey prefers the exact brand name, but the existing app is already called "Flic".
 - [ ] **Push the hub script to `main` first.** The pairing screen sends people to this repository for it. Keep it working with older app versions once people use it.
 - [ ] **Test on real hardware** (below), then update the note about the App Store in `README.md`.

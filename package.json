@@ -1,6 +1,6 @@
 {
   "name": "flic-buttons-homey",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "private": true,
   "description": "Flic buttons for Homey Pro, connected locally through a Flic Hub",
   "license": "MIT",
