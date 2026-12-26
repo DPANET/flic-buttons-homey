@@ -250,6 +250,20 @@ test('the pairing screen has everything it asks for', async () => {
   assert.deepEqual(await handlers.list_devices(), []);
 });
 
+test('pairing only counts new buttons of approved hubs', async () => {
+  const handlers = {};
+  await box.drivers.hub.onPair({ setHandler: (name, handler) => { handlers[name] = handler; } });
+  // Left over from an older version of the app, without an approved hub.
+  box.homey.settings.set('buttons', [{ id: HALL, name: 'Hall' }]);
+  assert.equal((await handlers.setup()).newButtons, 0);
+  assert.deepEqual(await handlers.list_devices(), []);
+
+  await connected([flic(KITCHEN, 'Kitchen', 90)]);
+  assert.equal((await handlers.setup()).newButtons, 1);
+  await box.pair('hub', KITCHEN);
+  assert.equal((await handlers.setup()).newButtons, 0);
+});
+
 test('click, double click and hold each start their own Flow', async () => {
   const hub = await connected([flic(KITCHEN, 'Kitchen', 90)]);
   await box.pair('hub', KITCHEN);

@@ -9,6 +9,8 @@
   <p id="status">Looking for your Flic Hub…</p>
   <div id="requests"></div>
 
+  <button id="another" class="homey-button-secondary-shadow-full" hidden>Connect another hub</button>
+
   <div id="steps" hidden>
     <p>You do this once. You need a computer on the same network as your hub.</p>
     <ol>
@@ -33,6 +35,8 @@
     const get = id => root.querySelector(`#${id}`);
     let finished = false;
     let shown = null;
+    let another = false; // the user wants to connect one more hub
+    let latest = null;
 
     Homey.setTitle('Connect your Flic Hub');
 
@@ -54,6 +58,7 @@
         button.textContent = label;
         button.addEventListener('click', () => {
           button.disabled = true;
+          if (approve) another = false;
           Homey.emit('decide', { id: request.id, approve }).then(show).catch(fail);
         });
         card.append(button);
@@ -67,15 +72,19 @@
 
     function show(setup) {
       if (finished) return;
-      if (setup.buttons > 0 && setup.requests.length === 0) {
+      latest = setup;
+      if (setup.newButtons > 0 && setup.requests.length === 0 && !another) {
         finished = true;
         Homey.showView('list_devices');
         return;
       }
       const connected = setup.hubs.length > 0;
-      get('steps').hidden = connected || setup.requests.length > 0;
+      get('steps').hidden = (connected && !another) || setup.requests.length > 0;
+      get('another').hidden = !connected || another || setup.requests.length > 0;
       get('address').textContent = setup.address || 'not available';
       if (setup.requests.length > 0) get('status').textContent = '';
+      else if (another) get('status').textContent = 'Run the same script on your other hub.';
+      else if (connected && setup.buttons > 0) get('status').textContent = `Your Flic Hub is connected, and all its buttons (${setup.buttons}) are already in Homey. To add a new one, first add it to your hub in the Flic app. It then appears here.`;
       else if (connected) get('status').textContent = 'Your Flic Hub is approved. Waiting for its buttons. If this takes long, check that the module is running and that the hub has buttons in the Flic app.';
       else get('status').textContent = 'Your Flic Hub is not connected yet.';
 
@@ -85,6 +94,11 @@
       shown = state;
       get('requests').replaceChildren(...setup.requests.map(requestCard));
     }
+
+    get('another').addEventListener('click', () => {
+      another = true;
+      show(latest);
+    });
 
     get('copy').addEventListener('click', async () => {
       try {
