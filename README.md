@@ -1,1 +1,99 @@
-# flic-buttons-homey
+# Flic Buttons for Homey Pro
+
+Start Homey Flows with your Flic buttons. Clicks go from your **Flic Hub straight to your Homey Pro over your own network**, with no cloud webhook in between.
+
+```
+Flic button --Bluetooth--> Flic Hub --your network--> Homey Pro --> your Flows
+```
+
+**Status:** the automated tests pass against simulated versions of Homey and the Flic Hub. It has not been tried on real hardware yet.
+
+## What you need
+
+- A Homey Pro on Homey 12 or newer. Homey Cloud does not allow the local connection this app uses.
+- A Flic Hub that supports Flic Hub Studio, on the same network as Homey.
+- A computer on that network with [Node.js](https://nodejs.org) 24 or newer, git and Docker (running).
+
+Give Homey a fixed IP address in your router. If its address changes, the script on the hub needs the new one.
+
+## 1. Install the app on your Homey
+
+```bash
+git clone https://github.com/DPANET/flic-buttons-homey.git
+```
+
+```bash
+cd flic-buttons-homey
+```
+
+```bash
+npx homey login
+```
+
+```bash
+npx homey select
+```
+
+```bash
+npx homey app install
+```
+
+To watch live logs while testing, use `npx homey app run` instead. It removes the app again when you stop it.
+
+## 2. Connect the Flic Hub
+
+1. In Homey, open the settings of **Flic Buttons**. They show the script for your hub, with your Homey's address and a private token filled in.
+2. In the Flic app, open your hub's settings, turn on SDK access and set a password.
+3. On your computer, open [hubsdk.flic.io](https://hubsdk.flic.io) and sign in to the hub.
+4. Create a module and replace everything in its `main.js` with the script.
+5. Turn on **restart after crash** and start the module. Its console should say `Sent … button(s) to Homey`.
+
+Copy the script from the app's settings, not from this repository: the copy here has no address or token.
+
+## 3. Add your buttons
+
+In Homey, add a device and choose **Flic Buttons > Flic button (Flic Hub)**. Your buttons are listed by the names they have in the Flic app. Then use them in Flows with the **Clicked**, **Double clicked** and **Held down** cards.
+
+If a button also has actions in the Flic app, those still run as well.
+
+## Without a hub: the Flic phone app
+
+Add **Flic button (phone app)** instead. The device's advanced settings contain three links. In the Flic app, add an Internet Request (GET) for each. They only work while the phone is on your home network, and the battery level is not available.
+
+## If something does not work
+
+The module's console in Flic Hub Studio says what went wrong:
+
+| Message | Meaning |
+|---|---|
+| `button_not_paired` | Homey got the click, but the button is not added as a device yet |
+| `invalid_token` | The token was replaced: copy the script from the app's settings again |
+| `Homey did not accept …` | Homey could not be reached: check its address and that the app is running |
+
+## Limits
+
+- Flic Duo: both of its buttons start the same Flow cards, and gestures have no cards of their own.
+- Flic Twist: only presses can work, not turning.
+
+## Security
+
+The hub and phone endpoints are reachable without a Homey login, because the hub cannot log in. Every request must carry the random token made by the app. The connection is plain HTTP, so someone who can read your network traffic could see the token. All it allows is triggering your buttons and changing the app's list of them. You can replace it in the app's settings.
+
+## Development
+
+```bash
+npm test
+```
+
+The app has no dependencies. `app.json` is edited directly.
+
+| Path | Purpose |
+|---|---|
+| `flic-hub/main.js` | Script that runs on the Flic Hub |
+| `api.js`, `app.js` | Receive clicks and pass them to the right device |
+| `drivers/hub`, `drivers/phone` | The two kinds of button |
+| `settings/index.html` | Setup page in Homey |
+
+## Credits
+
+Inspired by [io.flic](https://github.com/XattSPT/io.flic) by Gerard Ricart. This is a separate, newly written app. It is not affiliated with Flic (Shortcut Labs) or Homey (Athom).

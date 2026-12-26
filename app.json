@@ -1,0 +1,272 @@
+{
+  "id": "io.github.dpanet.flicbuttons",
+  "version": "1.0.0",
+  "compatibility": ">=12.0.0",
+  "sdk": 3,
+  "runtime": "nodejs",
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Flic Buttons"
+  },
+  "description": {
+    "en": "Start Flows with your Flic buttons"
+  },
+  "category": [
+    "tools"
+  ],
+  "tags": {
+    "en": [
+      "flic",
+      "flic 2",
+      "button",
+      "flic hub"
+    ]
+  },
+  "brandColor": "#1F2A37",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png"
+  },
+  "author": {
+    "name": "DPANET"
+  },
+  "source": "https://github.com/DPANET/flic-buttons-homey",
+  "bugs": {
+    "url": "https://github.com/DPANET/flic-buttons-homey/issues"
+  },
+  "support": "https://github.com/DPANET/flic-buttons-homey/issues",
+  "api": {
+    "hubButtons": {
+      "method": "POST",
+      "path": "/hub/buttons",
+      "public": true
+    },
+    "hubEvent": {
+      "method": "POST",
+      "path": "/hub/event",
+      "public": true
+    },
+    "phoneEvent": {
+      "method": "GET",
+      "path": "/phone/event",
+      "public": true
+    },
+    "getSetup": {
+      "method": "GET",
+      "path": "/setup"
+    },
+    "resetToken": {
+      "method": "POST",
+      "path": "/token/reset"
+    }
+  },
+  "drivers": [
+    {
+      "id": "hub",
+      "name": {
+        "en": "Flic button (Flic Hub)"
+      },
+      "class": "button",
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "capabilities": [
+        "button.click",
+        "button.double_click",
+        "button.hold",
+        "measure_battery"
+      ],
+      "capabilitiesOptions": {
+        "button.click": {
+          "title": {
+            "en": "Click"
+          },
+          "uiQuickAction": true
+        },
+        "button.double_click": {
+          "title": {
+            "en": "Double click"
+          },
+          "uiQuickAction": false
+        },
+        "button.hold": {
+          "title": {
+            "en": "Hold"
+          },
+          "uiQuickAction": false
+        }
+      },
+      "images": {
+        "small": "/drivers/hub/assets/images/small.png",
+        "large": "/drivers/hub/assets/images/large.png"
+      },
+      "pair": [
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "energy": {
+        "batteries": [
+          "CR2032"
+        ]
+      }
+    },
+    {
+      "id": "phone",
+      "name": {
+        "en": "Flic button (phone app)"
+      },
+      "class": "button",
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "capabilities": [
+        "button.click",
+        "button.double_click",
+        "button.hold"
+      ],
+      "capabilitiesOptions": {
+        "button.click": {
+          "title": {
+            "en": "Click"
+          },
+          "uiQuickAction": true
+        },
+        "button.double_click": {
+          "title": {
+            "en": "Double click"
+          },
+          "uiQuickAction": false
+        },
+        "button.hold": {
+          "title": {
+            "en": "Hold"
+          },
+          "uiQuickAction": false
+        }
+      },
+      "images": {
+        "small": "/drivers/phone/assets/images/small.png",
+        "large": "/drivers/phone/assets/images/large.png"
+      },
+      "pair": [
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          },
+          "options": {
+            "singular": true
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Links for the Flic app (home Wi-Fi only)"
+          },
+          "children": [
+            {
+              "id": "url_click",
+              "type": "text",
+              "label": {
+                "en": "Click"
+              },
+              "value": "",
+              "hint": {
+                "en": "In the Flic app, add an Internet Request (GET) action and paste this link. It contains a private token."
+              }
+            },
+            {
+              "id": "url_double_click",
+              "type": "text",
+              "label": {
+                "en": "Double click"
+              },
+              "value": "",
+              "hint": {
+                "en": "In the Flic app, add an Internet Request (GET) action and paste this link. It contains a private token."
+              }
+            },
+            {
+              "id": "url_hold",
+              "type": "text",
+              "label": {
+                "en": "Hold"
+              },
+              "value": "",
+              "hint": {
+                "en": "In the Flic app, add an Internet Request (GET) action and paste this link. It contains a private token."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "flow": {
+    "triggers": [
+      {
+        "id": "click",
+        "title": {
+          "en": "Clicked"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=hub|phone"
+          }
+        ]
+      },
+      {
+        "id": "double_click",
+        "title": {
+          "en": "Double clicked"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=hub|phone"
+          }
+        ]
+      },
+      {
+        "id": "hold",
+        "title": {
+          "en": "Held down"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=hub|phone"
+          }
+        ]
+      }
+    ]
+  }
+}
