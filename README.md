@@ -1,78 +1,20 @@
 # Flic Buttons for Homey Pro
 
-Start Homey Flows with your Flic buttons. Buttons on a Flic Hub reach your Homey Pro directly over your own network, so they keep working without internet. Buttons connected to your phone work too.
+Start Homey Flows with your Flic buttons, also without internet.
 
-```
-Flic button --Bluetooth--> Flic Hub --your network--> Homey Pro --> your Flows
-```
+**[Install](#install)** · **[Connect a Flic Hub](#connect-a-flic-hub)** · **[Use a button without a hub](#use-a-button-without-a-hub)** · **[Report a problem](https://github.com/DPANET/flic-buttons-homey/issues/new/choose)**
 
-> **Status: in development.** This app is meant for the Homey App Store but is **not available there yet**. It passes automated tests against simulated versions of Homey and the Flic Hub, and has not been tried on real hardware. To try it now, see [Install the development version](#install-the-development-version).
+> This app is not in the Homey App Store yet. For now you install it from a computer.
 
 ## What you need
 
-- A Homey Pro on Homey 12 or newer. Homey Cloud is not supported.
-- For local clicks: a Flic Hub that supports Flic Hub Studio, on the same network as Homey, and a computer for a one-time setup.
-- Without a hub: the Flic app on your phone.
+- A Homey Pro with version 12 or newer. Homey Cloud does not work.
+- A Flic Hub on the same network as Homey, or the Flic app on your phone.
+- A computer on the same network, for the setup.
 
-## Connect a Flic Hub
+## Install
 
-You do this once per hub. In Homey, add a device and choose **Flic Buttons > Flic button (Flic Hub)**. It shows these steps and waits for your hub:
-
-1. In the Flic app, open your hub's settings and turn on **SDK access**.
-2. On a computer on the same network, open [hubsdk.flic.io](https://hubsdk.flic.io) and choose your hub. The password is on the label of the hub.
-3. Create a module and replace everything in its `main.js` with the **[hub script](flic-hub/main.js)**.
-4. Turn on **restart after crash** and start the module. It finds your Homey and shows a 6-digit code.
-5. Homey shows the same code. Approve it, and pick your buttons from the list.
-
-The script is the same for everyone and holds nothing private. If Homey gets another network address, the hub finds it again by itself.
-
-## Use a button without a hub
-
-1. In Homey, add **Flic button (phone app)** and open its advanced settings.
-2. In the Flic app, add an Internet Request (GET) for each action and paste a link:
-
-| Links | Work |
-|---|---|
-| For home | On your own Wi-Fi, also without internet |
-| For anywhere | Anywhere with internet. Only in builds that include a webhook |
-
-Use one link per action. With both, every press runs twice. The battery level is not available for phone buttons.
-
-## Use your buttons in Flows
-
-Pick your button under **When** and choose **Button was clicked**, **Button was double-clicked** or **Button was held down**. Actions you set for the same button in the Flic app still run as well.
-
-## If something does not work
-
-The module's console in Flic Hub Studio says what went wrong:
-
-| Message | What to do |
-|---|---|
-| `Homey not found yet` | Check that the app is installed, and that the hub and Homey are on the same network. If it stays like this, put Homey's address between the quotes after `HOMEY_ADDRESS` in the script. The pairing screen shows the address |
-| `approve this code` | Approve the code in Homey: add a Flic button, or open the app's settings |
-| `button_not_paired` | Add the button as a device in Homey |
-| `This hub was removed in Homey` | Approve the new code to connect it again |
-| `Homey does not answer` | Check that Homey is on and the app is running. The hub keeps looking |
-
-## Limits
-
-- Flic Duo: both of its buttons start the same Flow cards, and gestures have no cards of their own.
-- Flic Twist: only presses can work, not turning.
-
-## Privacy and security
-
-- **Approving a hub:** a hub can do nothing until you approve its code in Homey. Approve only the code that your own hub shows. Each hub then gets its own token, which it keeps to itself. You can remove a hub in the app's settings.
-- **Phone links:** each link contains a token, so keep links private and leave them out of screenshots and issues. If one gets out, select **Replace all phone links** in the app's settings.
-- **On your network:** the hub and local links use plain HTTP. Someone who can read the traffic on your network could copy a token. All a token allows is triggering your buttons and changing the app's list of them.
-- **Outside your network:** clicks from a Flic Hub stay at home. Clicks through the links for anywhere pass through Homey's webhook service. The app sends nothing to its developer.
-
-## Reporting a problem
-
-[Open an issue](https://github.com/DPANET/flic-buttons-homey/issues) with your Homey model and version, Flic Hub model, the app version, what you did, and the message you saw. Issues are public, so remove tokens, links and network addresses from any logs first.
-
-## Install the development version
-
-You need a computer on the same network as Homey, with git, [Node.js](https://nodejs.org) 24 or newer and Docker (running).
+First install [Node.js](https://nodejs.org) (24 or newer), git and Docker Desktop, and start Docker. Then run these commands one by one:
 
 ```bash
 git clone https://github.com/DPANET/flic-buttons-homey.git
@@ -94,40 +36,68 @@ npx homey select
 npx homey app install
 ```
 
-To watch live logs, use `npx homey app run` instead. It removes the app again when you stop it.
+## Connect a Flic Hub
 
-### Optional: links for anywhere
+You do this once. When you get a new button later, connect it to your hub in the Flic app and add a device in Homey again. It is then in the list.
 
-People who install from the App Store will not need this: the publisher's webhook is part of the store build. In a development build you use your own.
+1. In **Homey**, add a device and choose **Flic Buttons > Flic button (Flic Hub)**. Keep that screen open.
+2. In the **Flic app**, open your hub's settings and turn on **Enable SDK Access**.
+3. On your **computer**, open [hubsdk.flic.io](https://hubsdk.flic.io) and choose your hub. The password is on the hub's label.
+4. Click **Create Module** and replace everything in `main.js` with the [hub script](flic-hub/main.js). GitHub has a copy button at the top right of the script.
+5. Tick **Restart after crash or reboot** and click the play button. A 6-digit code appears.
+6. **Homey** shows the same code. Approve it and pick your buttons.
 
-1. Sign in at [tools.developer.homey.app/webhooks](https://tools.developer.homey.app/webhooks), select **New Webhook**, keep **Query Parameter** selected and save.
-2. Copy `env.example.json` to `env.json` and fill in the webhook's ID and secret. Git ignores `env.json`: never commit it.
-3. Install the app again. The links then appear in the phone button's advanced settings.
+## Use a button without a hub
 
-If the secret gets out, delete that webhook, create a new one, install the app again and replace the links in the Flic app.
+This works at home, while your phone is near the button.
 
-## Development
+1. In **Homey**, add a device and choose **Flic Buttons > Flic button (phone app)**.
+2. Open its **advanced settings** and copy a link under **Links for home**.
+3. In the **Flic app**, open your button and choose Push, Double Push or Hold.
+4. Add an **Internet Request**, choose **GET** and paste the link.
 
-```bash
-npm test
-```
+Keep these links private. Anyone on your network who has one can press that button.
 
-The tests need no Homey, hub or internet connection. The app has no dependencies. `app.json` is edited directly.
+## Use it in a Flow
 
-| Path | Purpose |
+Pick your button under **When** and choose what starts the Flow:
+
+| In the Flic app | In Homey |
 |---|---|
-| `flic-hub/main.js` | Script that runs on the Flic Hub |
-| `api.js`, `app.js` | Receive clicks and pass them to the right device |
-| `drivers/hub`, `drivers/phone` | The two kinds of button, and the screen for connecting a hub |
-| `lib/Hubs.js` | Approving hubs and checking their tokens |
-| `lib/Webhook.js` | Optional cloud route for phone buttons |
-| `settings/index.html` | Managing hubs and phone links |
-| `docs/PUBLISHING.md` | Checklist for the Homey App Store |
+| Push | Button was clicked |
+| Double Push | Button was double-clicked |
+| Hold | Button was held down |
 
-## Credits
+## Something does not work?
 
-Inspired by [io.flic](https://github.com/XattSPT/io.flic) by Gerard Ricart. This is a separate, newly written app. It is not affiliated with Flic (Shortcut Labs) or Homey (Athom).
+For a Flic Hub, look at the **Console** on [hubsdk.flic.io](https://hubsdk.flic.io):
 
-## License
+| Message | What to do |
+|---|---|
+| Homey not found yet | Check that the hub and Homey are on the same network. If that does not help, open **No code appears** on the Homey setup screen and follow the step there |
+| Approve this code | Approve the code in Homey, on the setup screen or in the app's settings |
+| button_not_paired | Add the button as a device in Homey |
+| Homey does not answer | Check that Homey is on. The hub keeps trying |
+| This hub was removed in Homey | Approve the new code to connect it again |
 
-[MIT](LICENSE)
+**Buttons stop after a power cut?** Tick **Restart after crash or reboot** and click play again.
+
+**Phone links stopped working?** Homey may have a new network address. Restart the app in Homey and copy the new links.
+
+## Report a problem
+
+**[Open a report](https://github.com/DPANET/flic-buttons-homey/issues/new/choose)** and fill in the short form. You need a free GitHub account.
+
+Reports are public, so leave out phone links, passwords and network addresses.
+
+## Good to know
+
+- **Privacy:** presses from a Flic Hub stay on your own network, and nothing is sent to the developer.
+- **Security:** only hubs you approve can send presses. You can remove a hub, or replace all phone links, in the app's settings. Traffic on your own network is not encrypted.
+- **Flic Duo and Twist:** both Duo buttons start the same Flows. Turning a Twist does nothing in Homey.
+
+---
+
+[For developers](docs/DEVELOPMENT.md) · [App Store checklist](docs/PUBLISHING.md) · [MIT license](LICENSE)
+
+Inspired by [io.flic](https://github.com/XattSPT/io.flic) by Gerard Ricart, but newly written. Not affiliated with Flic (Shortcut Labs) or Homey (Athom).

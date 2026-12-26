@@ -7,18 +7,19 @@ For the publisher. The rules are in Homey's [App Store guidelines](https://apps.
 - [x] SDK 3, Homey Pro only, no special permissions
 - [x] Short store text without links, feature lists or formatting
 - [x] Tagline that does not repeat the app's name
-- [x] A separate icon and picture for each kind of button
+- [x] Icons follow the rules: line drawings, transparent, full 960x960 canvas, a different one for the app and each kind of button
+- [x] Links to report a problem, in the store page and in the app's settings
 - [x] Setup steps inside the app, with one public hub script for everyone
 - [x] Newly written code, with credit to the app that inspired it
 
 ## Before submitting
 
 - [ ] **Contact the developer of the existing Flic app** through [its issues](https://github.com/XattSPT/io.flic/issues). Homey wants one app per brand, and rejects similar apps that come without an explanation. Keep a link to the conversation.
-- [ ] **Replace the app image.** `assets/images` holds a drawn placeholder. Homey asks for a lively lifestyle or brand picture, in 250x175 and 500x350 pixels, that you have the right to use. It must not show a Homey.
+- [ ] **Replace the app image.** `assets/images` holds a drawn button on a plain background, which Homey does not approve. It asks for a lively lifestyle or brand picture, in 250x175 and 500x350 pixels, that you have the right to use. It must not show a Homey.
 - [ ] **Check the name.** Homey prefers the exact brand name, but the existing app is already called "Flic".
 - [ ] **Push the hub script to `main` first.** The pairing screen sends people to this repository for it. Keep it working with older app versions once people use it.
 - [ ] **Prepare the webhook.** The `env.json` on the publisher's computer goes into the store build and is shared by everyone who installs the app. Use a webhook whose secret was never shown to anyone. Changing it later breaks every "for anywhere" link in use. Without `env.json`, those links are marked as not available.
-- [ ] **Test on real hardware** (below), then update the status in `README.md`.
+- [ ] **Test on real hardware** (below), then update the note about the App Store in `README.md`.
 
 ## Hardware test
 

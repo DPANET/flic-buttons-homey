@@ -1,0 +1,49 @@
+name: Report a problem
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**This report is public.** Leave out phone links, passwords, tokens and network addresses."
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: What did you do, what did you expect, and what happened?
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How is your button connected?
+      options:
+        - Flic Hub
+        - Flic app on my phone
+        - I could not connect it
+    validations:
+      required: true
+  - type: input
+    id: homey
+    attributes:
+      label: Homey model and version
+      placeholder: Homey Pro (Early 2023), 12.4.0
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Version of the Flic Buttons app
+      description: Shown in Homey under More > Apps > Flic Buttons.
+      placeholder: 1.2.2
+  - type: textarea
+    id: message
+    attributes:
+      label: Messages you saw
+      description: From Homey, or from the Console on hubsdk.flic.io.
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed links, passwords, tokens and network addresses
+          required: true

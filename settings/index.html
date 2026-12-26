@@ -25,6 +25,10 @@
   <p>If someone else got hold of a link, replace them all. The old links stop working.</p>
   <button id="reset" class="homey-button-danger-full">Replace all phone links</button>
 
+  <h2 class="homey-subtitle">Something does not work?</h2>
+  <p>Report it at <b>github.com/DPANET/flic-buttons-homey/issues</b>. Reports are public, so leave out links and network addresses.</p>
+  <button id="report" class="homey-button-secondary-shadow-full">Report a problem</button>
+
   <p id="message" role="status"></p>
 
   <script type="text/javascript">
@@ -96,6 +100,10 @@
           }),
         )));
       }
+
+      get('report').addEventListener('click', () => {
+        Homey.openURL('https://github.com/DPANET/flic-buttons-homey/issues/new/choose');
+      });
 
       get('reset').addEventListener('click', () => run(async () => {
         if (!await call('confirm', 'Replace all phone links? You then have to copy the new links into the Flic app.')) return;
