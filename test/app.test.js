@@ -410,14 +410,20 @@ test('each action in a Flow presses the button and starts the matching Flows', a
   assert.equal((await box.homey.app.getSetup()).lastPress.label, 'hold');
 });
 
-test('adding a Flic app button gives each one its own id, and shows its presses', async () => {
+test('adding a Flic app button gives each one its own id', async () => {
   const handlers = await openPairing('phone');
   const first = await handlers.new_button();
   const second = await handlers.new_button();
   assert.notEqual(first.data.id, second.data.id);
-  assert.equal(await handlers.last_press(), null);
-  await box.runAction('press_click', await box.pair('phone', first.data.id));
-  assert.equal((await handlers.last_press()).id, first.data.id);
+});
+
+test('the settings of a Flic app button show its last press', async () => {
+  const device = await box.pair('phone', 'app-1');
+  await box.runAction('press_double_click', device);
+  assert.match(device.settings.last_press, /^double click, .*\d:\d\d/);
+  device.setSettings = async () => { throw new Error('Homey is busy'); };
+  await box.runAction('press_hold', device);
+  assert.deepEqual(box.fired, ['app-1 double_click', 'app-1 hold']);
 });
 
 test('the old phone links and their token are gone', async () => {

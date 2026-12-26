@@ -25,8 +25,8 @@ For the publisher. The rules are in Homey's [App Store guidelines](https://apps.
 - [ ] Follow the steps on the pairing screen exactly as written, and correct any label that differs
 - [ ] **The hub finds Homey by itself.** This relies on Homey's network announcement and has only been simulated
 - [ ] The hub is added by itself while the setup screen is open, and its buttons are listed
-- [ ] Flic app: the guide stays open after **Add button**, and **Smart Home > Homey** matches the Flic app
-- [ ] Flic app: Push, Double Push and Hold each start the right Flow, and the screen shows the press
+- [ ] Flic app: the guide stays open after **Add button**, and its steps match the screens of the Flic app
+- [ ] Flic app: Push, Double Push and Hold each start the right Flow, and **Last press** in the button's settings changes
 - [ ] The Open and Copy buttons work on the setup screens, on iOS and Android
 - [ ] After Homey gets another address, the hub reconnects within a minute
 - [ ] Add at least two hub buttons, one of them after the app has been running for a while

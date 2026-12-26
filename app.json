@@ -1,6 +1,6 @@
 {
   "id": "io.github.dpanet.flicbuttons",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "runtime": "nodejs",
@@ -116,6 +116,57 @@
       "pair": [
         {
           "id": "connect"
+        }
+      ],
+      "settings": [
+        {
+          "id": "last_press",
+          "type": "label",
+          "label": {
+            "en": "Last press"
+          },
+          "value": "None yet"
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Connect it with the Flic app"
+          },
+          "children": [
+            {
+              "id": "step_flow",
+              "type": "label",
+              "label": {
+                "en": "1. In Homey"
+              },
+              "value": "Create a normal Flow",
+              "hint": {
+                "en": "When: This Flow is started. Then: this button, with Click, Double-click or Hold the button. The Flic app does not show Advanced Flows."
+              }
+            },
+            {
+              "id": "step_flic",
+              "type": "label",
+              "label": {
+                "en": "2. In the Flic app"
+              },
+              "value": "Choose that Flow",
+              "hint": {
+                "en": "Open your button and tap Push, Double Push or Hold. Choose Homey, sign in the first time, pick your Flow and save."
+              }
+            },
+            {
+              "id": "step_press",
+              "type": "label",
+              "label": {
+                "en": "3. Press your button"
+              },
+              "value": "See Last press above",
+              "hint": {
+                "en": "Repeat these steps for as many presses and buttons as you like."
+              }
+            }
+          ]
         }
       ]
     },

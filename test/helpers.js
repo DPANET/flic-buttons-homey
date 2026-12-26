@@ -84,6 +84,7 @@ async function createHomey(stored = {}) {
       set: (key, value) => { settings.set(key, value); },
       unset: key => { settings.delete(key); },
     },
+    clock: { getTimezone: () => 'Europe/Amsterdam' },
     cloud: { getLocalAddress: async () => address },
     __: key => key,
     drivers: {

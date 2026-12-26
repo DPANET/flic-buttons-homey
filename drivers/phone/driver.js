@@ -10,7 +10,6 @@ class AppButtonDriver extends Homey.Driver {
       name: this.homey.__('pair.button_name'),
       data: { id: crypto.randomUUID() },
     }));
-    session.setHandler('last_press', async () => this.homey.app.lastPress);
   }
 
 }

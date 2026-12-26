@@ -43,15 +43,18 @@ npx homey app install
 
 ## Connect with the Flic app
 
-1. In **Homey**, add a device and choose **Flic Buttons > Flic button (Flic app)**. Tap **Add button**.
-2. Create a **normal** Flow, not an Advanced Flow:
-   - **When:** This Flow is started
-   - **Then:** your Flic button, **Click the button**
-3. In the **Flic app**, open your button and tap **Push**. Choose **Smart Home**, then **Homey**.
-4. Sign in and pick that Flow.
-5. Press your button. The screen in Homey says that it works.
+The Flic app starts a Flow in Homey, and that Flow presses your button in Homey.
 
-For Double Push or Hold, make another Flow with that action. Without a Flic Hub, your phone must be near the button.
+1. **Add the button.** In Homey, add a device and choose **Flic Buttons > Flic button (Flic app)**. Tap **Add button**, then **Close**.
+2. **In Homey, create a Flow.** Use a normal Flow, because the Flic app does not show Advanced Flows. Give it any name.
+   - **When:** This Flow is started
+   - **Then:** your Flic button, with **Click**, **Double-click** or **Hold the button**
+3. **In the Flic app, choose that Flow.** Open your button and tap **Push**, **Double Push** or **Hold**. Choose **Homey** (under **Smart Home**), sign in the first time, pick your Flow and save.
+4. **Press your button.** The **Advanced settings** of the button in Homey show the last press.
+
+Repeat steps 2 and 3 for as many presses and buttons as you like. Without a Flic Hub, your phone must be near the button.
+
+> **Only want to start one normal Flow?** The Flic app can start any normal Flow that begins with **This Flow is started**, also without this app. Add the button to Homey when you want to use its presses in several Flows or in Advanced Flows.
 
 ## Connect a Flic Hub
 
@@ -88,9 +91,9 @@ For a Flic Hub, look at the **Console** on [hubsdk.flic.io](https://hubsdk.flic.
 
 **Buttons stop after a power cut?** Tick **Restart after crash or reboot** and click play again.
 
-**Your Flow is not in the Flic app?** Check that it is a normal Flow that starts with **This Flow is started**.
+**Your Flow is not in the Flic app?** Check that it is a normal Flow that starts with **This Flow is started**. Some users with many Flows only saw their oldest ones in the Flic app.
 
-**Nothing arrives from the Flic app?** The settings of Flic Buttons in Homey show the last press. Check your internet, and Bluetooth on your phone if you have no Flic Hub.
+**Nothing arrives from the Flic app?** Look at **Last press** in the **Advanced settings** of the button in Homey. If it does not change, check your internet, and Bluetooth on your phone if you have no Flic Hub.
 
 ## Report a problem
 
