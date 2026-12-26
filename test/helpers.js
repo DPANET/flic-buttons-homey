@@ -227,7 +227,7 @@ function startHub({
   vm.runInNewContext(script, {
     require: name => modules[name],
     console: { log: line => logs.push(line) },
-    // Delays run 100 times faster; the hourly sync never fires in a test.
+    // Delays run 100 times faster; the regular sync runs every 0.6 seconds.
     setTimeout: (task, delay) => {
       const timer = setTimeout(() => { if (!state.stopped) task(); }, delay / 100);
       timers.add(timer);
@@ -239,6 +239,8 @@ function startHub({
   return {
     logs,
     store,
+    // For example 'buttonAdded', after a change in `list`.
+    emit: name => buttons.emit(name),
     searching: () => handles > 0,
     code: () => logs.join('\n').match(/your code is (\d{6})/)?.[1],
     press: (bdaddr, kind = 'isSingleClick') => buttons.emit('buttonSingleOrDoubleClickOrHold', {

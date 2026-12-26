@@ -65,7 +65,9 @@ Repeat steps 2 and 3 for as many presses and buttons as you like. Without a Flic
 5. Tick **Restart after crash or reboot** and click the play button.
 6. Homey finds the hub by itself. Pick your buttons.
 
-Got a new button later? Connect it to your hub in the Flic app and add a device in Homey again.
+**New button?** Connect it to your hub in the Flic app and press it once. Then add a device in Homey again, choose **Flic button (Flic Hub)** and tap **Add buttons**.
+
+**Removed the hub or the app?** Open the same setup screen again. The hub comes back by itself in a few minutes.
 
 ## Use it in a Flow
 
@@ -87,11 +89,13 @@ For a Flic Hub, look at the **Console** on [hubsdk.flic.io](https://hubsdk.flic.
 | Homey found | Open the setup screen in Homey: add a device and choose **Flic button (Flic Hub)** |
 | button_not_paired | Add the button as a device in Homey |
 | Homey does not answer | Check that Homey is on. The hub keeps trying |
-| This hub was removed in Homey | Add it again on the setup screen, if you want it back |
+| This hub was removed in Homey | If you want it back, open the setup screen in Homey and wait a few minutes |
 
 **Buttons stop after a power cut?** Tick **Restart after crash or reboot** and click play again.
 
 **Your Flow is not in the Flic app?** Check that it is a normal Flow that starts with **This Flow is started**. Some users with many Flows only saw their oldest ones in the Flic app.
+
+**Removed a Flic app button and added it again?** Homey sees it as a new button. Choose the new one in your Flows.
 
 **Nothing arrives from the Flic app?** Look at **Last press** in the **Advanced settings** of the button in Homey. If it does not change, check your internet, and Bluetooth on your phone if you have no Flic Hub.
 

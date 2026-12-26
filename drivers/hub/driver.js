@@ -2,6 +2,8 @@
 
 const Homey = require('homey');
 
+const getName = ({ id, name, serial }) => name || `Flic ${serial || id}`;
+
 class HubButtonDriver extends Homey.Driver {
 
   async onPair(session) {
@@ -21,8 +23,15 @@ class HubButtonDriver extends Homey.Driver {
   }
 
   async getPairSetup() {
-    const newButtons = this.getNewButtons().length;
-    return { ...await this.homey.app.getSetup(), newButtons };
+    const { app } = this.homey;
+    const unpaired = new Set(this.getNewButtons().map(({ id }) => id));
+    return {
+      ...await app.getSetup(),
+      newButtons: unpaired.size,
+      list: app.buttons.all().map(button => ({
+        hub: button.hub, name: getName(button), isNew: unpaired.has(button.id),
+      })),
+    };
   }
 
   // Buttons of approved hubs that are not a device in Homey yet.
@@ -34,10 +43,7 @@ class HubButtonDriver extends Homey.Driver {
   }
 
   async onPairListDevices() {
-    return this.getNewButtons().map(({ id, name, serial }) => ({
-      name: name || `Flic ${serial || id}`,
-      data: { id },
-    }));
+    return this.getNewButtons().map(button => ({ name: getName(button), data: { id: button.id } }));
   }
 
 }

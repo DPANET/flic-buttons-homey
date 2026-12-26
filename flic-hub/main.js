@@ -20,7 +20,7 @@ const SEARCH_TIME = 10 * 1000;
 const SEARCH_AGAIN = 30 * 1000;
 const POLL_INTERVAL = 3 * 1000;
 const RETRY_DELAYS = [500, 1500, 3000]; // after that the click is too old to be useful
-const SYNC_INTERVAL = 5 * 60 * 1000; // also notices a new address before you press a button
+const SYNC_INTERVAL = 60 * 1000; // also notices a new address before you press a button
 const SYNC_RETRY = 30 * 1000;
 
 const session = randomHex(8);
@@ -99,17 +99,16 @@ function search() {
     handles.forEach(function (handle) { handle.cancel(); });
     searching = false;
     if (homey === null ? Object.keys(asking).length === 0 : lost) {
-      console.log(homey === null
-        ? "Homey not found yet. Check that the Flic Buttons app is installed on it."
-        : "Homey does not answer. Still looking for it.");
+      if (homey === null) console.log("Homey not found yet. Check that the Flic Buttons app is installed on it.");
+      else if (Object.keys(asking).length === 0) console.log("Homey does not answer. Still looking for it.");
       searchTimer = setTimeout(search, SEARCH_AGAIN);
     }
   }, SEARCH_TIME);
 }
 
 function foundHomey(id, url) {
-  if (homey !== null) {
-    if (homey.id !== id || !lost) return;
+  if (homey !== null && !lost) return;
+  if (homey !== null && homey.id === id) {
     lost = false;
     if (homey.url !== url) {
       homey.url = url;
@@ -119,6 +118,8 @@ function foundHomey(id, url) {
     scheduleSync(0);
     return;
   }
+  // Also asks another Homey while ours is lost: after the app is removed and
+  // installed again, it has a new id. Ours is kept until the other one approves.
   const isNew = !asking[id];
   asking[id] = url;
   if (isNew) askApproval(id);
@@ -129,14 +130,24 @@ function foundHomey(id, url) {
 function askApproval(id) {
   console.log("Homey found. In Homey, add a device: Flic Buttons > Flic button (Flic Hub)");
   console.log("Only if Homey asks for it, your code is " + code);
+  let declined = false;
   function poll() {
-    if (homey !== null || !asking[id]) return;
+    if (!asking[id]) return;
+    if (homey !== null && !lost) { // our own Homey is back
+      delete asking[id];
+      return;
+    }
     const url = asking[id];
     request(url, "POST", "/hub/pair", {
       hub: hubinfo.serialNumber, key: requestKey, code: code,
     }, function (answer) {
-      if (homey !== null) return;
+      if (!asking[id] || (homey !== null && !lost)) {
+        delete asking[id];
+        return;
+      }
       if (answer && answer.status === "approved") {
+        lost = false;
+        lastList = null;
         homey = { id: id, url: url, token: answer.token };
         asking = {};
         save();
@@ -144,10 +155,11 @@ function askApproval(id) {
         sync();
         return;
       }
-      if (answer && answer.status === "declined") {
-        console.log("Declined in Homey. Restart this module to ask again.");
-        return;
+      // Keeps asking, so that the user can still allow it on the setup screen.
+      if (answer && answer.status === "declined" && !declined) {
+        console.log("Declined in Homey. You can still allow it on the setup screen.");
       }
+      declined = answer !== null && answer.status === "declined";
       if (answer === null) {
         // Homey went away: look for it again.
         delete asking[id];

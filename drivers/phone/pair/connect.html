@@ -8,6 +8,9 @@
 <div id="connect">
   <div id="add">
     <p>Add the button to Homey first. You connect it afterwards, by signing in to Homey in the Flic app.</p>
+    <p><label for="button-name">Name of the button</label></p>
+    <input id="button-name" class="homey-form-input" type="text" maxlength="50">
+    <p></p>
     <button id="add-button" class="homey-button-primary-full">Add button</button>
   </div>
 
@@ -24,6 +27,9 @@
     <p>Repeat this for as many presses and buttons as you like.</p>
     <p>You can find these steps again in the <b>Advanced settings</b> of this button.</p>
     <button id="done" class="homey-button-primary-full">Close</button>
+    <p></p>
+    <button id="more" class="homey-button-secondary-shadow-full">Add another button</button>
+    <p><b>Keep this button in Homey.</b> If you remove it and add it again, choose the new one in your Flows.</p>
     <p>Flic's own guide: <b>flic.io/applications/homey</b></p>
     <div class="links">
       <button id="open" class="homey-button-secondary-shadow">Open</button>
@@ -41,8 +47,6 @@
     const say = text => { get('message').textContent = text; };
     let button = null;
 
-    Homey.setTitle('Add a Flic button');
-
     // Copying has to start right at the tap, or phones refuse it.
     function copy(text) {
       const area = document.createElement('textarea');
@@ -58,13 +62,30 @@
         .then(() => area.remove());
     }
 
+    // Asks for a new id and a suggested name.
+    async function prepare() {
+      button = null;
+      say('');
+      Homey.setTitle('Add a Flic button');
+      get('guide').hidden = true;
+      get('add').hidden = false;
+      get('add-button').disabled = true;
+      try {
+        button = await Homey.emit('new_button');
+        get('button-name').value = button.name;
+      } catch (error) {
+        say(`Something went wrong: ${error.message || error}`);
+      }
+      get('add-button').disabled = false;
+    }
+
     get('add-button').addEventListener('click', async () => {
       get('add-button').disabled = true;
       say('');
       try {
-        button = await Homey.emit('new_button');
-        await Homey.createDevice(button);
-        get('name').textContent = button.name;
+        button = button || await Homey.emit('new_button');
+        await Homey.createDevice({ ...button, name: get('button-name').value.trim() || button.name });
+        get('name').textContent = get('button-name').value.trim() || button.name;
         get('add').hidden = true;
         get('guide').hidden = false;
         Homey.setTitle('Button added');
@@ -73,6 +94,8 @@
         say(`Something went wrong: ${error.message || error}`);
       }
     });
+    get('more').addEventListener('click', prepare);
+    prepare();
     get('open').addEventListener('click', () => {
       if (Homey.popup) Homey.popup(LINK);
       else window.open(LINK, '_blank');

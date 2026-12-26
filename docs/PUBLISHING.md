@@ -34,7 +34,10 @@ For the publisher. The rules are in Homey's [App Store guidelines](https://apps.
 - [ ] The battery level appears
 - [ ] Clicks work with the internet disconnected
 - [ ] Clicks work again after restarting Homey, and after restarting the hub
-- [ ] Removing the hub stops its buttons, and adding it again restores them
+- [ ] Removing the hub stops its buttons, and opening the setup screen again restores them
+- [ ] Removing one button and adding a device offers that button again
+- [ ] After removing the app and installing it again, the hub connects again without touching it
+- [ ] A second hub can be connected, and its buttons are listed
 
 ## Explanation for the reviewer
 

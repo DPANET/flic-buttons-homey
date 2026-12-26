@@ -1,7 +1,7 @@
 <style>
   #connect li { margin-bottom: 10px; }
   #connect .code { font-size: 32px; font-weight: bold; letter-spacing: 4px; margin: 4px 0 12px; }
-  #connect .request { border: 1px solid #8884; border-radius: 10px; padding: 16px; margin: 16px 0; }
+  #connect .request, #connect .hub { border: 1px solid #8884; border-radius: 10px; padding: 16px; margin: 16px 0; }
   #connect .links { display: flex; gap: 8px; margin: 8px 0 16px; }
   #connect details { margin-top: 20px; }
 </style>
@@ -10,7 +10,12 @@
   <p id="status">Looking for your Flic Hub…</p>
   <div id="requests"></div>
 
-  <button id="another" class="homey-button-secondary-shadow-full" hidden>Connect another hub</button>
+  <div id="overview" hidden>
+    <div id="hubs"></div>
+    <button id="add" class="homey-button-primary-full">Add buttons</button>
+    <p><b>Is a new button missing?</b> Connect it to your hub in the Flic app, then press it once. It appears here by itself.</p>
+    <button id="another" class="homey-button-secondary-shadow-full">Connect another hub</button>
+  </div>
 
   <div id="steps" hidden>
     <ol>
@@ -30,6 +35,8 @@
       <li>Tick <b>Restart after crash or reboot</b> and click the play button.</li>
     </ol>
     <p>Your hub is then added by itself while this screen is open.</p>
+    <p id="again"><b>Was your hub connected before?</b> It comes back by itself in a few minutes. If it does not, do steps 2 to 4 again.</p>
+    <button id="back" class="homey-button-secondary-shadow-full">Back</button>
     <p id="message" role="status"></p>
     <details>
       <summary>My hub is not found</summary>
@@ -49,8 +56,47 @@
     let shown = null;
     let another = false; // the user wants to connect one more hub
     let latest = null;
+    let hubCount = null; // hubs and new buttons when the screen last changed
+    let newCount = null;
+    let drawn = null;
 
     Homey.setTitle('Connect your Flic Hub');
+
+    function decide(id, approve) {
+      Homey.emit('decide', { id, approve }).then(show).catch(fail);
+    }
+
+    function line(text) {
+      const node = document.createElement('p');
+      node.textContent = text;
+      return node;
+    }
+
+    function declinedCard(request) {
+      const card = document.createElement('div');
+      card.className = 'request';
+      const button = document.createElement('button');
+      button.className = 'homey-button-secondary-shadow-full';
+      button.textContent = 'Allow it after all';
+      button.addEventListener('click', () => decide(request.id, true));
+      card.append(line(`You declined Flic Hub ${request.hub}. Its code is ${request.code}.`), button);
+      return card;
+    }
+
+    function hubCard({ hub, lastSeen, online }, buttons) {
+      const card = document.createElement('div');
+      card.className = 'hub';
+      const title = document.createElement('b');
+      title.textContent = `Flic Hub ${hub}`;
+      card.append(title);
+      const time = lastSeen && new Date(lastSeen).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+      if (!lastSeen) card.append(line('Connected, waiting for its buttons.'));
+      else if (online) card.append(line(`Connected. Last update: ${time}`));
+      else card.append(line(`No update since ${time}. On hubsdk.flic.io, check that the module is running, or paste the new script and click play.`));
+      if (buttons.length === 0 && lastSeen) card.append(line('This hub has no buttons yet.'));
+      for (const { name, isNew } of buttons) card.append(line(`${name}: ${isNew ? 'new' : 'already in Homey'}`));
+      return card;
+    }
 
     function requestCard(request) {
       const card = document.createElement('div');
@@ -70,8 +116,7 @@
         button.textContent = label;
         button.addEventListener('click', () => {
           button.disabled = true;
-          if (approve) another = false;
-          Homey.emit('decide', { id: request.id, approve }).then(show).catch(fail);
+          decide(request.id, approve);
         });
         card.append(button);
       }
@@ -82,33 +127,61 @@
       get('status').textContent = `Something went wrong: ${error.message || error}`;
     }
 
+    function openList() {
+      finished = true;
+      Homey.showView('list_devices');
+    }
+
     function show(setup) {
       if (finished) return;
       latest = setup;
-      if (setup.newButtons > 0 && setup.requests.length === 0 && !another) {
-        finished = true;
-        Homey.showView('list_devices');
+      const hubs = setup.hubs.length;
+      if (hubCount !== null && hubs > hubCount) another = false; // the other hub has joined
+      // Move on by itself only for buttons that arrive while this screen is open.
+      // Otherwise the user could never get past a button they do not want.
+      if (newCount !== null && setup.newButtons > newCount && setup.requests.length === 0) {
+        openList();
         return;
       }
-      const connected = setup.hubs.length > 0;
-      get('steps').hidden = (connected && !another) || setup.requests.length > 0;
-      get('another').hidden = !connected || another || setup.requests.length > 0;
+      hubCount = hubs;
+      newCount = setup.newButtons;
+
+      const asked = setup.requests.length > 0;
+      const overview = hubs > 0 && !another;
+      get('overview').hidden = !overview;
+      get('steps').hidden = overview || asked;
+      get('back').hidden = !another;
+      get('again').hidden = another;
       get('address').textContent = setup.address || 'not available';
-      if (setup.requests.length > 0) get('status').textContent = '';
+      get('add').hidden = setup.newButtons === 0;
+      get('add').textContent = `Add buttons (${setup.newButtons})`;
+      if (asked) get('status').textContent = '';
       else if (another) get('status').textContent = 'Run the same script on your other hub.';
-      else if (connected && setup.buttons > 0) get('status').textContent = `Your Flic Hub is connected, and all its buttons (${setup.buttons}) are already in Homey. To add a new one, first add it to your hub in the Flic app. It then appears here.`;
-      else if (connected) get('status').textContent = 'Your Flic Hub is connected. Waiting for its buttons. If this takes long, check that the module is running and that the hub has buttons in the Flic app.';
-      else get('status').textContent = 'Waiting for your Flic Hub…';
+      else if (!overview) get('status').textContent = 'Waiting for your Flic Hub…';
+      else if (setup.newButtons > 0) get('status').textContent = 'New buttons are ready.';
+      else if (setup.list.length > 0) get('status').textContent = 'All known buttons are already in Homey.';
+      else get('status').textContent = 'Waiting for the buttons of your hub…';
+
+      const cards = JSON.stringify([setup.hubs, setup.list]);
+      if (cards !== drawn) {
+        drawn = cards;
+        get('hubs').replaceChildren(...setup.hubs.map(hub => hubCard(hub, setup.list.filter(button => button.hub === hub.hub))));
+      }
 
       // Only redraw on a change, so a tap is never lost.
-      const state = JSON.stringify(setup.requests);
+      const state = JSON.stringify([setup.requests, setup.declined]);
       if (state === shown) return;
       shown = state;
-      get('requests').replaceChildren(...setup.requests.map(requestCard));
+      get('requests').replaceChildren(...setup.requests.map(requestCard), ...setup.declined.map(declinedCard));
     }
 
+    get('add').addEventListener('click', openList);
     get('another').addEventListener('click', () => {
       another = true;
+      show(latest);
+    });
+    get('back').addEventListener('click', () => {
+      another = false;
       show(latest);
     });
 

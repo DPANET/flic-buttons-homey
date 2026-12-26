@@ -53,6 +53,7 @@ class FlicButtonsApp extends Homey.App {
     // A hub retries when it gets no answer, so the same click can arrive twice.
     if (this.recentEvents.seen(eventId)) return { ok: true, duplicate: true };
 
+    this.hubs.markSeen(hub);
     try {
       this.buttons.upsert(hub, button);
       return await this.press(id, action, button.battery);
@@ -86,6 +87,7 @@ class FlicButtonsApp extends Homey.App {
     return {
       hubs: this.hubs.list(),
       requests: this.hubs.waiting(),
+      declined: this.hubs.declined(),
       buttons: this.buttons.all().length,
       address: await this.homey.cloud.getLocalAddress().catch(() => null),
       lastPress: this.lastPress,

@@ -76,18 +76,78 @@ test('the hub finds Homey, shows a code, and connects once that code is approved
   assert.deepEqual(setup.requests, []);
 });
 
-test('nothing works before approval, and declining stops the hub from asking', async () => {
+test('nothing works before approval, and a declined hub can still be allowed', async () => {
   const hub = connect({ list: [flic(KITCHEN, 'Kitchen', 90)] });
   await box.pair('hub', KITCHEN);
   await until(() => box.homey.app.hubs.waiting().length === 1);
   hub.press(KITCHEN);
   await box.homey.app.decideHub(box.homey.app.hubs.waiting()[0].id, false);
   await until(() => hub.logs.some(line => line.startsWith('Declined')));
-  const count = box.requests.length;
   await pause();
-  assert.equal(box.requests.length, count);
+  assert.deepEqual(box.homey.app.hubs.waiting(), []);
+  assert.equal(hub.logs.filter(line => line.startsWith('Declined')).length, 1);
   assert.deepEqual(box.fired, []);
   assert.deepEqual(box.homey.app.buttons.all(), []);
+  const [{ id }] = (await box.homey.app.getSetup()).declined;
+  await box.homey.app.decideHub(id, true);
+  await until(() => box.homey.app.buttons.all().length === 1);
+});
+
+test('the hub connects again after the app was removed and installed again', async () => {
+  let network = [box.address()];
+  const hub = await connected([flic(KITCHEN, 'Kitchen', 90)], { network: () => network });
+  const fresh = await createHomey(); // nothing stored, so it has a new id
+  others.push(fresh);
+  fresh.startDrivers();
+  await fresh.pair('hub', KITCHEN);
+  await box.close();
+  network = [fresh.address()];
+  hub.press(KITCHEN);
+  await until(() => fresh.homey.app.hubs.waiting().length === 1);
+  fresh.homey.app.hubs.approveOnlyNewHub();
+  await until(() => fresh.homey.app.buttons.all().length === 1);
+  hub.press(KITCHEN);
+  await until(() => fresh.fired.includes(`${KITCHEN} click`));
+});
+
+test('another Homey is not asked while ours answers', async () => {
+  const other = await createHomey();
+  others.push(other);
+  const hub = await connected([flic(KITCHEN, 'Kitchen', 90)]);
+  hub.stop();
+  const again = connect({ store: hub.store, network: () => [other.address(), box.address()] });
+  await pause();
+  await pause();
+  assert.deepEqual(other.homey.app.hubs.waiting(), []);
+  assert.ok(again.logs.some(line => line.startsWith('Sent ')));
+});
+
+test('a restarted hub does not leave its old request behind', () => {
+  let time = 0;
+  const settings = new Map();
+  const list = new Hubs({ get: key => settings.get(key), set: (key, value) => settings.set(key, value) }, () => time);
+  list.request({ hub: 'HUB-1', key: 'a'.repeat(32), code: '111111' });
+  time = 11 * 1000;
+  list.request({ hub: 'HUB-1', key: 'b'.repeat(32), code: '222222' });
+  assert.deepEqual(list.waiting().map(({ code }) => code), ['222222']);
+  assert.equal(list.approveOnlyNewHub(), true);
+});
+
+test('the setup screen shows if a hub still reports, and which buttons are new', async () => {
+  const buttons = [flic(KITCHEN, 'Kitchen', 90)];
+  const hub = await connected(buttons);
+  await box.pair('hub', KITCHEN);
+  buttons.push(flic(HALL, 'Hall', 90));
+  hub.emit('buttonAdded');
+  await until(() => box.homey.app.buttons.all().length === 2);
+  const handlers = await openPairing('hub');
+  const setup = await handlers.setup();
+  assert.deepEqual(setup.list, [
+    { hub: 'HUB-1', name: 'Kitchen', isNew: false }, { hub: 'HUB-1', name: 'Hall', isNew: true },
+  ]);
+  assert.equal(setup.hubs[0].online, true);
+  box.homey.app.hubs.now = () => Date.now() + 11 * 60 * 1000;
+  assert.equal(box.homey.app.hubs.list()[0].online, false);
 });
 
 test('the hub stays connected after it restarts', async () => {

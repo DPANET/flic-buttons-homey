@@ -99,13 +99,16 @@
           element('p', code, 'code'),
           button('Approve', 'homey-button-primary-full', decide(id, true)),
           button('Decline', 'homey-button-transparent', decide(id, false)),
+        )), ...setup.declined.map(({ id, hub, code }) => card(
+          element('p', `You declined Flic Hub ${hub}. Its code is ${code}.`),
+          button('Allow it after all', 'homey-button-secondary-shadow-full', decide(id, true)),
         )));
 
         get('hubs').replaceChildren(...setup.hubs.map(({ hub, lastSeen }) => card(
           element('p', `Flic Hub ${hub}`),
           element('p', lastSeen ? `Last update: ${new Date(lastSeen).toLocaleString()}` : 'Connected, waiting for its buttons'),
           button('Remove', 'homey-button-danger-full', async () => {
-            if (!await call('confirm', 'Remove this hub? Its buttons stop working until you add it again.')) return;
+            if (!await call('confirm', 'Remove this hub? Its buttons stop working. To use it again, open Flic button (Flic Hub) in Add a device and wait a few minutes.')) return;
             show(await api('POST', '/hubs/remove', { hub }));
           }),
         )));

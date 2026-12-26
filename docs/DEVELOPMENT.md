@@ -22,3 +22,5 @@ The tests need no Homey, hub or internet connection. The app has no dependencies
 ## How a hub connects
 
 The script finds Homey through mDNS and asks to connect every few seconds. The setup screen accepts it by itself, but only while that screen is open, when one hub asks, and when that hub is not known yet. Otherwise the user compares a 6-digit code. Each hub gets its own token.
+
+A connected hub reports its buttons every minute. When its Homey does not answer, it searches again and also asks any other Homey it finds, because the app has a new id after it is removed and installed again. It keeps its old connection until another Homey accepts it.
