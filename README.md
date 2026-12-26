@@ -1,6 +1,6 @@
 # Flic Buttons for Homey Pro
 
-Start Homey Flows with your Flic buttons. Clicks go from your **Flic Hub straight to your Homey Pro over your own network**, with no cloud webhook in between.
+Start Homey Flows with your Flic buttons. Clicks go from your **Flic Hub straight to your Homey Pro over your own network**, with no cloud in between. Buttons connected to your phone can use an optional webhook, so they also work away from home.
 
 ```
 Flic button --Bluetooth--> Flic Hub --your network--> Homey Pro --> your Flows
@@ -56,9 +56,23 @@ In Homey, add a device and choose **Flic Buttons > Flic button (Flic Hub)**. You
 
 If a button also has actions in the Flic app, those still run as well.
 
-## Without a hub: the Flic phone app
+## Phone buttons: at home or anywhere
 
-Add **Flic button (phone app)** instead. The device's advanced settings contain three links. In the Flic app, add an Internet Request (GET) for each. They only work while the phone is on your home network, and the battery level is not available.
+For a button that is connected to your phone instead of the hub, add **Flic button (phone app)**. Its advanced settings contain two sets of links:
+
+| Links | Work | Need |
+|---|---|---|
+| Local | Only on your home Wi-Fi | Nothing extra |
+| Webhook | Anywhere | Internet, and the setup below |
+
+In the Flic app, add an Internet Request (GET) for each action and paste **one** of the two links. With both, every press runs twice. The battery level is not available for phone buttons.
+
+### Set up the webhook
+
+1. Sign in at [tools.developer.homey.app/webhooks](https://tools.developer.homey.app/webhooks) with your Homey account and select **New Webhook**. The links identify your Homey by themselves, so no key path is needed.
+2. In the folder of this app, copy `env.example.json` to `env.json` and fill in the webhook's ID and secret. Git ignores `env.json`: never commit it.
+3. Run `npx homey app install` again. Your devices and settings are kept.
+4. Open the phone button's advanced settings and copy the webhook links.
 
 ## If something does not work
 
@@ -77,7 +91,7 @@ The module's console in Flic Hub Studio says what went wrong:
 
 ## Security
 
-The hub and phone endpoints are reachable without a Homey login, because the hub cannot log in. Every request must carry the random token made by the app. The connection is plain HTTP, so someone who can read your network traffic could see the token. All it allows is triggering your buttons and changing the app's list of them. You can replace it in the app's settings.
+The hub and phone endpoints are reachable without a Homey login, because the hub cannot log in. Every request must carry the random token made by the app. Local connections use plain HTTP, so someone who can read your network traffic could see the token. Webhook links use HTTPS but contain the same token, so treat them as private too. All the token allows is triggering your buttons and changing the app's list of them. You can replace it in the app's settings.
 
 ## Development
 
@@ -92,6 +106,7 @@ The app has no dependencies. `app.json` is edited directly.
 | `flic-hub/main.js` | Script that runs on the Flic Hub |
 | `api.js`, `app.js` | Receive clicks and pass them to the right device |
 | `drivers/hub`, `drivers/phone` | The two kinds of button |
+| `lib/Webhook.js` | Optional cloud route for phone buttons |
 | `settings/index.html` | Setup page in Homey |
 
 ## Credits

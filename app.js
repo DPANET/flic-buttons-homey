@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const ButtonStore = require('./lib/ButtonStore');
 const RecentIds = require('./lib/RecentIds');
+const Webhook = require('./lib/Webhook');
 const { ACTIONS, normalizeId } = require('./lib/buttons');
 
 const HUB_SCRIPT = path.join(__dirname, 'flic-hub', 'main.js');
@@ -16,6 +17,8 @@ class FlicButtonsApp extends Homey.App {
     this.buttons = new ButtonStore(this.homey.settings);
     this.recentEvents = new RecentIds();
     if (!this.homey.settings.get('token')) this.createToken();
+    this.webhook = new Webhook(this);
+    this.webhook.start(); // not awaited, so a slow connection cannot delay the app
     this.log(`Flic Buttons ${this.homey.manifest.version} started`);
   }
 
@@ -87,6 +90,7 @@ class FlicButtonsApp extends Homey.App {
         .replace('__TOKEN__', () => this.homey.settings.get('token')),
       buttons: this.buttons.all(),
       lastSync: this.buttons.lastSync(),
+      webhook: this.webhook.isConfigured(),
     };
   }
 

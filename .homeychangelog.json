@@ -1,5 +1,8 @@
 {
   "1.0.0": {
     "en": "First version: local Flic Hub connection for Homey Pro."
+  },
+  "1.1.0": {
+    "en": "Optional webhook links, so phone buttons also work away from home."
   }
 }

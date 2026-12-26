@@ -1,6 +1,6 @@
 {
   "name": "flic-buttons-homey",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Flic buttons for Homey Pro, connected locally through a Flic Hub",
   "main": "app.js",

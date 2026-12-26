@@ -12,14 +12,18 @@ class PhoneButtonDevice extends FlicDevice {
   }
 
   async updateLinks() {
-    const base = await this.homey.app.getBaseUrl();
-    const token = this.homey.settings.get('token');
-    const settings = {};
+    const { app, settings: appSettings } = this.homey;
+    const base = await app.getBaseUrl();
+    const token = appSettings.get('token');
+    const links = {};
     for (const action of ACTIONS) {
-      const query = new URLSearchParams({ id: this.getData().id, action, token });
-      settings[`url_${action}`] = `${base}/phone/event?${query}`;
+      const params = { id: this.getData().id, action, token };
+      links[`url_${action}`] = `${base}/phone/event?${new URLSearchParams(params)}`;
+      links[`webhook_${action}`] = app.webhook.isConfigured()
+        ? await app.webhook.getUrl(params)
+        : this.homey.__('phone.webhook_missing');
     }
-    await this.setSettings(settings);
+    await this.setSettings(links);
   }
 
 }

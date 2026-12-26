@@ -67,7 +67,9 @@ require.cache.homey = {
 const App = require('../app');
 const api = require('../api');
 
-async function createHomey(stored = {}) {
+async function createHomey(stored = {}, { env = {}, webhookFailures = 0 } = {}) {
+  require.cache.homey.exports.env = env;
+  const webhooks = [];
   const settings = new Map(Object.entries(stored));
   const drivers = {};
   const fired = [];
@@ -76,7 +78,20 @@ async function createHomey(stored = {}) {
   const homey = {
     manifest,
     settings: { get: key => settings.get(key) ?? null, set: (key, value) => { settings.set(key, value); } },
-    cloud: { getLocalAddress: async () => address },
+    setTimeout: task => setTimeout(task, 1),
+    cloud: {
+      getLocalAddress: async () => address,
+      getHomeyId: async () => 'homey-1',
+      async createWebhook(id, secret, data) {
+        if (webhookFailures > 0) {
+          webhookFailures -= 1;
+          throw new Error('offline');
+        }
+        const webhook = Object.assign(new EventEmitter(), { id, secret, data });
+        webhooks.push(webhook);
+        return webhook;
+      },
+    },
     __: key => key,
     drivers: {
       getDriver(id) {
@@ -135,6 +150,7 @@ async function createHomey(stored = {}) {
     homey,
     fired,
     requests,
+    webhooks,
     drivers,
     startDrivers,
     stored: () => Object.fromEntries(settings),

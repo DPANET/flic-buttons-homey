@@ -26,6 +26,7 @@
 
   <textarea id="script" class="homey-form-input" readonly spellcheck="false" aria-label="Script for the Flic Hub"></textarea>
   <p>This script contains a private token. Anyone on your network who has it can trigger your buttons.</p>
+  <p id="webhook"></p>
   <p id="message" role="status"></p>
 
   <button id="copy" class="homey-button-primary-full">Copy script</button><br>
@@ -39,6 +40,9 @@
 
       function show(setup) {
         get('script').value = setup.script;
+        get('webhook').textContent = setup.webhook
+          ? 'Webhook: set up. Phone buttons have links that also work away from home.'
+          : 'Webhook: not set up. It is only needed for phone buttons away from home.';
         get('status').textContent = setup.lastSync
           ? `${setup.buttons.length} button(s) found. Last contact with the hub: ${new Date(setup.lastSync).toLocaleString()}`
           : 'Your Flic Hub has not connected yet.';

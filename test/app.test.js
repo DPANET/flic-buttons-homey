@@ -158,3 +158,59 @@ test('buttons in the Homey app start the same Flows', async () => {
   await device.listeners['button.hold']();
   assert.deepEqual(box.fired, [`${KITCHEN} hold`]);
 });
+
+const env = { WEBHOOK_ID: 'hook-1', WEBHOOK_SECRET: 'secret-1' };
+
+async function withWebhook(options, run) {
+  const remote = await createHomey({}, options);
+  remote.startDrivers();
+  try {
+    await run(remote, await remote.pair('phone', 'phone-1'));
+  } finally {
+    await remote.close();
+  }
+}
+
+// Homey's service passes on the query of the link that was opened.
+const open = (remote, link) => remote.webhooks[0].emit('message', {
+  query: Object.fromEntries(new URL(link).searchParams), headers: {}, body: {},
+});
+
+test('webhook links start the matching Flow, next to the local links', async () => {
+  await withWebhook({ env }, async (remote, device) => {
+    await until(() => remote.webhooks.length === 1);
+    const link = new URL(device.settings.webhook_hold);
+    assert.equal(link.origin + link.pathname, 'https://webhooks.athom.com/webhook/hook-1');
+    assert.equal(link.searchParams.get('homey'), 'homey-1');
+    for (const action of ['click', 'double_click', 'hold']) {
+      open(remote, device.settings[`webhook_${action}`]);
+      await until(() => remote.fired.at(-1) === `phone-1 ${action}`);
+    }
+    assert.equal((await (await fetch(device.settings.url_click)).json()).ok, true);
+    assert.equal(remote.fired.length, 4);
+    assert.ok(!JSON.stringify(device.settings).includes('secret-1'));
+  });
+});
+
+test('webhook messages with a wrong token or no query do nothing', async () => {
+  await withWebhook({ env }, async (remote, device) => {
+    await until(() => remote.webhooks.length === 1);
+    open(remote, device.settings.webhook_click.replace(/token=[^&]+/, 'token=wrong'));
+    remote.webhooks[0].emit('message', {});
+    await new Promise(done => { setTimeout(done, 20); });
+    assert.deepEqual(remote.fired, []);
+  });
+});
+
+test('without internet at start, local works and the webhook is retried', async () => {
+  await withWebhook({ env, webhookFailures: 2 }, async (remote, device) => {
+    assert.equal((await (await fetch(device.settings.url_click)).json()).ok, true);
+    await until(() => remote.webhooks.length === 1);
+  });
+});
+
+test('without webhook credentials no webhook is made', async () => {
+  const device = await box.pair('phone', 'phone-1');
+  assert.equal(device.settings.webhook_click, 'phone.webhook_missing');
+  assert.equal(box.webhooks.length, 0);
+});
