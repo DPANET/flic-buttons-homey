@@ -1,6 +1,30 @@
 # Development
 
-How to install the app is in the [README](../README.md#install). To watch live logs, use `npx homey app run`. It removes the app again when you stop it.
+## Install from a computer
+
+Needed until the app is in the Homey App Store. First install [Node.js](https://nodejs.org) (24 or newer), git and Docker Desktop, and start Docker. Then run these commands one by one:
+
+```bash
+git clone https://github.com/DPANET/flic-buttons-homey.git
+```
+
+```bash
+cd flic-buttons-homey
+```
+
+```bash
+npx homey login
+```
+
+```bash
+npx homey select
+```
+
+```bash
+npx homey app install
+```
+
+To watch live logs, use `npx homey app run`. It removes the app again when you stop it.
 
 ## Tests and files
 

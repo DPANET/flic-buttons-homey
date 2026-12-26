@@ -4,8 +4,6 @@ Start Homey Flows with your Flic buttons.
 
 **[Install](#install)** · **[Connect with the Flic app](#connect-with-the-flic-app)** · **[Connect a Flic Hub](#connect-a-flic-hub)** · **[Report a problem](https://github.com/DPANET/flic-buttons-homey/issues/new/choose)**
 
-> This app is not in the Homey App Store yet. For now you install it from a computer.
-
 ## Two ways to connect
 
 | | Flic app | Flic Hub |
@@ -19,27 +17,12 @@ Both give you a button that you can use in normal and Advanced Flows. You need a
 
 ## Install
 
-First install [Node.js](https://nodejs.org) (24 or newer), git and Docker Desktop, and start Docker. Then run these commands one by one:
+1. Open the **Homey** app on your phone and tap **More > Apps**.
+2. Tap **+** in the upper-right corner and search for **Flic Buttons**.
+3. Tap **Install**.
+4. Add your first button: [with the Flic app](#connect-with-the-flic-app) or [with a Flic Hub](#connect-a-flic-hub).
 
-```bash
-git clone https://github.com/DPANET/flic-buttons-homey.git
-```
-
-```bash
-cd flic-buttons-homey
-```
-
-```bash
-npx homey login
-```
-
-```bash
-npx homey select
-```
-
-```bash
-npx homey app install
-```
+> **Not in the Homey App Store yet.** The search finds Flic Buttons only after the app is published. Until then, it has to be [installed from a computer](docs/DEVELOPMENT.md#install-from-a-computer).
 
 ## Connect with the Flic app
 
