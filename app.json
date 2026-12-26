@@ -27,11 +27,13 @@
   "brandColor": "#1F2A37",
   "images": {
     "small": "/assets/images/small.png",
-    "large": "/assets/images/large.png"
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
   },
   "author": {
     "name": "DPANET"
   },
+  "homepage": "https://github.com/DPANET/flic-buttons-homey#readme",
   "source": "https://github.com/DPANET/flic-buttons-homey",
   "bugs": {
     "url": "https://github.com/DPANET/flic-buttons-homey/issues"
@@ -111,7 +113,8 @@
       },
       "images": {
         "small": "/drivers/phone/assets/images/small.png",
-        "large": "/drivers/phone/assets/images/large.png"
+        "large": "/drivers/phone/assets/images/large.png",
+        "xlarge": "/drivers/phone/assets/images/xlarge.png"
       },
       "pair": [
         {
@@ -210,7 +213,8 @@
       },
       "images": {
         "small": "/drivers/hub/assets/images/small.png",
-        "large": "/drivers/hub/assets/images/large.png"
+        "large": "/drivers/hub/assets/images/large.png",
+        "xlarge": "/drivers/hub/assets/images/xlarge.png"
       },
       "pair": [
         {
