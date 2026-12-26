@@ -3,6 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "description": "Flic buttons for Homey Pro, connected locally through a Flic Hub",
+  "license": "MIT",
   "main": "app.js",
   "scripts": {
     "test": "node --test test/*.test.js"

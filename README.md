@@ -124,3 +124,7 @@ The tests need no Homey, hub or internet connection. The app has no dependencies
 ## Credits
 
 Inspired by [io.flic](https://github.com/XattSPT/io.flic) by Gerard Ricart. This is a separate, newly written app. It is not affiliated with Flic (Shortcut Labs) or Homey (Athom).
+
+## License
+
+[MIT](LICENSE)
