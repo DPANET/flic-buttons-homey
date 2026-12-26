@@ -14,7 +14,7 @@ const hubinfo = require("hubinfo");
 const http = require("http");
 const mdns = require("mdns");
 
-const APP_PATH = "/api/app/io.github.dpanet.flicbuttons";
+const APP_PATH = "/api/app/com.dpanet.flicbuttons";
 const STORE_KEY = "homey";
 const SEARCH_TIME = 10 * 1000;
 const SEARCH_AGAIN = 30 * 1000;
