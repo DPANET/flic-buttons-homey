@@ -6,7 +6,7 @@ Start Homey Flows with your Flic buttons. Clicks go from your **Flic Hub straigh
 Flic button --Bluetooth--> Flic Hub --your network--> Homey Pro --> your Flows
 ```
 
-**Status:** the automated tests pass against simulated versions of Homey and the Flic Hub. It has not been tried on real hardware yet.
+**Status:** the automated tests pass against simulated versions of Homey and the Flic Hub. It has not been tried on real hardware yet. It is not in the Homey App Store, so you install it yourself with the steps below.
 
 ## What you need
 
@@ -69,7 +69,7 @@ In the Flic app, add an Internet Request (GET) for each action and paste **one**
 
 ### Set up the webhook
 
-1. Sign in at [tools.developer.homey.app/webhooks](https://tools.developer.homey.app/webhooks) with your Homey account and select **New Webhook**. The links identify your Homey by themselves, so no key path is needed.
+1. Sign in at [tools.developer.homey.app/webhooks](https://tools.developer.homey.app/webhooks) with your Homey account and select **New Webhook**. Give it any name, keep **Query Parameter** selected and save. You don't need to use the URL shown there: the app makes the full links.
 2. In the folder of this app, copy `env.example.json` to `env.json` and fill in the webhook's ID and secret. Git ignores `env.json`: never commit it.
 3. Run `npx homey app install` again. Your devices and settings are kept.
 4. Open the phone button's advanced settings and copy the webhook links.
@@ -93,13 +93,25 @@ The module's console in Flic Hub Studio says what went wrong:
 
 The hub and phone endpoints are reachable without a Homey login, because the hub cannot log in. Every request must carry the random token made by the app. Local connections use plain HTTP, so someone who can read your network traffic could see the token. Webhook links use HTTPS but contain the same token, so treat them as private too. All the token allows is triggering your buttons and changing the app's list of them. You can replace it in the app's settings.
 
+### Keep these private
+
+- `env.json`, which holds your webhook secret
+- The hub script copied from the app's settings, which holds your token and Homey's address
+- The links in a phone button's advanced settings, which hold your token
+
+Leave them out of commits, screenshots and issues. If a token or link gets out, select **Replace token** in the app's settings, then update the hub script and any phone links. If the webhook secret gets out, delete that webhook, create a new one, install the app again with the new values, and replace the webhook links in the Flic app.
+
+## Reporting a problem
+
+[Open an issue](https://github.com/DPANET/flic-buttons-homey/issues) with your Homey model and version, Flic Hub model, the app version, what you did, and the message you saw. Issues are public, so remove tokens, links and network addresses from any logs first.
+
 ## Development
 
 ```bash
 npm test
 ```
 
-The app has no dependencies. `app.json` is edited directly.
+The tests need no Homey, hub or internet connection. The app has no dependencies. `app.json` is edited directly.
 
 | Path | Purpose |
 |---|---|
